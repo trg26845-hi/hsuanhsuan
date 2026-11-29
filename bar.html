@@ -330,8 +330,22 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     $('fill').style.width = Math.max(0, Math.min(100, pct)) + '%';
     $('panel').classList.toggle('full', pct >= 100);
   }
+
+  // 網站改版後自動換新：伺服器回報的頁面版本（pv）跟這頁不同 → 換個網址重新載入（避開 GitHub／OBS 快取），最多 1 分鐘試一次
+  var PAGE_VER = '19';
+  function checkVer(d) {
+    if (!d || !d.pv || d.pv === PAGE_VER || !window.URL) return;
+    try {
+      var last = Number(sessionStorage.getItem('pvReload') || 0);
+      if (Date.now() - last < 60000) return;
+      sessionStorage.setItem('pvReload', String(Date.now()));
+      var u = new URL(location.href); u.searchParams.set('v', d.pv + '-' + Date.now());
+      location.replace(u.toString());
+    } catch (e) { /* 換不了就算了，下次再試 */ }
+  }
   function onData(d) {
     if (!d || typeof d.current !== 'number') throw new Error('資料格式不對');
+    checkVer(d);
     S.d = d; S.fails = 0; $('err').classList.remove('on');
     render(d);
   }

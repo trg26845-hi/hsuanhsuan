@@ -98,6 +98,12 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
 .th-hsuan .add small{font:700 .78em/1.1 'Zen Maru Gothic','Noto Sans TC','Microsoft JhengHei',sans-serif;opacity:.95}
 .th-hsuan .add svg{width:.9em;height:.9em;fill:#fff}
 .th-hsuan .add.neg{background:linear-gradient(110deg,#6f5a8f,#9a7fb8)}
+/* 「+15:00」泡泡的位置：右下（預設）／左下／右上／左上／下方置中 */
+.box.ap-br .adds{right:.2em;left:auto;top:100%;bottom:auto;margin:.1em 0 0;align-items:flex-end;flex-direction:column}
+.box.ap-bl .adds{left:.2em;right:auto;top:100%;bottom:auto;margin:.1em 0 0;align-items:flex-start;flex-direction:column}
+.box.ap-tr .adds{right:.2em;left:auto;bottom:100%;top:auto;margin:0 0 .1em;align-items:flex-end;flex-direction:column-reverse}
+.box.ap-tl .adds{left:.2em;right:auto;bottom:100%;top:auto;margin:0 0 .1em;align-items:flex-start;flex-direction:column-reverse}
+.box.ap-bc .adds{left:0;right:0;top:100%;bottom:auto;margin:.1em 0 0;align-items:center;flex-direction:column}
 
 @keyframes bump{35%{transform:scale(1.07)}}
 @keyframes hop{30%{transform:translateY(-.1em) rotate(-5deg)}60%{transform:translateY(0) rotate(3deg)}}
@@ -191,6 +197,7 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     S.theme = look.theme === 'plain' ? 'plain' : 'hsuan';
     document.body.className = 'th-' + S.theme + (preview ? ' pv' : '');
     box.style.setProperty('--sz', (Number(look.size) || 100) + 'px');
+    ['br', 'bl', 'tr', 'tl', 'bc'].forEach(function (k) { box.classList.toggle('ap-' + k, (look.addPos || 'br') === k); });
     var f, weight, cjk = (look.label || '') + '準備中休息中下班囉加班中宣宣訂閱送份小奇點手動';
     if (S.theme === 'hsuan') {
       f = 'Outfit'; weight = 800;
@@ -350,8 +357,22 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     setTimeout(function () { el.remove(); }, 3900);
     bump();
   }
+
+  // 網站改版後自動換新：伺服器回報的頁面版本（pv）跟這頁不同 → 換個網址重新載入（避開 GitHub／OBS 快取），最多 1 分鐘試一次
+  var PAGE_VER = '19';
+  function checkVer(d) {
+    if (!d || !d.pv || d.pv === PAGE_VER || !window.URL) return;
+    try {
+      var last = Number(sessionStorage.getItem('pvReload') || 0);
+      if (Date.now() - last < 60000) return;
+      sessionStorage.setItem('pvReload', String(Date.now()));
+      var u = new URL(location.href); u.searchParams.set('v', d.pv + '-' + Date.now());
+      location.replace(u.toString());
+    } catch (e) { /* 換不了就算了，下次再試 */ }
+  }
   function onData(d, t0, t1) {
     if (!d || !d.status) throw new Error('資料格式不對');
+    checkVer(d);
     var off = d.now - (t0 + t1) / 2;
     S.off = S.off === null ? off : S.off * 0.7 + off * 0.3;
     S.look = d.look;
@@ -406,7 +427,7 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     S.st = { status: /[?&#]paused/.test(q) ? 'paused' : /[?&#]ended/.test(q) ? 'ended' : 'running', endAt: now + (8 * 3600 - 7) * 1000, remain: /[?&#]ended/.test(q) ? 0 : 5 * 3600 * 1000 + 42 * 60000 + 9000, recent: [] };
     var sm = q.match(/[?&#]scheme=(\w+)/);
     S.override = { theme: plain ? 'plain' : 'hsuan', scheme: sm ? sm[1] : 'violet', emote: 'fight', showEmote: /[?&#]emo/.test(q), showTag: /[?&#]tag/.test(q), font: 'Outfit', size: 100, bold: true, color: '#ffffff', shadow: true, bgOn: false, bg: '#000000', label: /[?&#]label/.test(q) ? '宣宣加班中' : '', showAdd: true,
-      addFly: (q.match(/[?&#]fly=(\w+)/) || [])[1] || 'none', addKind: (q.match(/[?&#]kind=(\w+)/) || [])[1] || 'digits', addCount: Number((q.match(/[?&#]count=(\d+)/) || [])[1] || 20) };
+      addFly: (q.match(/[?&#]fly=(\w+)/) || [])[1] || 'none', addKind: (q.match(/[?&#]kind=(\w+)/) || [])[1] || 'digits', addCount: Number((q.match(/[?&#]count=(\d+)/) || [])[1] || 20), addPos: (q.match(/[?&#]apos=(\w+)/) || [])[1] || 'br' };
     applyLook(S.override);
     if (/[?&#]pop/.test(q)) setTimeout(function () { if (S.st.status === 'running') S.st.endAt += 900000; onAdd({ sec: 900, name: '夜貓子阿凱', kind: '訂閱' }); }, 1500);
     render();
