@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>加時倒數</title>
+<!--
+  OBS 用的加時倒數畫面（背景透明）。
+  時間、樣式都在管理後台「加時倒數」分頁設定；這頁每 3 秒向 Google 網站讀一次狀態，自己在本機每秒倒數。
+  網址參數：?preview＝棋盤格底（預覽用）　?demo＝不連網站的示範
+-->
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+body{display:grid;place-items:center;-webkit-font-smoothing:antialiased}
+body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24px 24px}
+.box{--sz:100px;--c:#fff;--w:700;--dw:.62em;--cw:.3em;--bg:#000;--f:'Outfit';
+  position:relative;display:inline-flex;flex-direction:column;align-items:center;line-height:1;font-size:var(--sz);color:var(--c);
+  font-family:var(--f),'Noto Sans TC','Microsoft JhengHei',sans-serif;padding:.12em .32em .16em;border-radius:.2em;opacity:0;transition:opacity .4s}
+.box.ready{opacity:1}
+.box.bg{background:var(--bg)}
+.lbl{font-size:.3em;font-weight:var(--w);letter-spacing:.1em;margin-bottom:.14em;white-space:nowrap}
+.lbl:empty{display:none}
+.t{display:flex;white-space:nowrap;font-weight:var(--w)}
+.t span{display:inline-block;text-align:center;width:var(--dw)}
+.t span.c{width:var(--cw);position:relative;top:-.05em}
+.sh .t,.sh .lbl,.sh .add{text-shadow:0 .03em 0 #000,.03em 0 0 #000,-.03em 0 0 #000,0 -.03em 0 #000,.022em .022em 0 #000,-.022em .022em 0 #000,.022em -.022em 0 #000,-.022em -.022em 0 #000,0 .06em .16em rgba(0,0,0,.55)}
+.bump .t{animation:bump .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes bump{35%{transform:scale(1.07)}}
+.adds{position:absolute;left:0;right:0;top:100%;display:flex;flex-direction:column;align-items:center;gap:.04em;pointer-events:none}
+.add{font-size:.36em;font-weight:var(--w);white-space:nowrap;animation:pop 3.4s ease forwards}
+.add small{font-size:.6em;margin-left:.45em;opacity:.9}
+.add.neg{color:#ff8a98}
+@keyframes pop{0%{opacity:0;transform:translateY(.5em) scale(.7)}12%{opacity:1;transform:translateY(0) scale(1.12)}22%{transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:translateY(-.4em)}}
+.err{position:fixed;left:8px;bottom:6px;font:12px/1.4 system-ui,'Microsoft JhengHei',sans-serif;color:#ffb3bd;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;display:none}
+.pv .err.on{display:block}
+</style>
+</head>
+<body>
+<div class="box" id="box"><div class="lbl" id="lbl"></div><div class="t" id="t"></div><div class="adds" id="adds"></div></div>
+<div class="err" id="err"></div>
+<script>
+(function () {
+  'use strict';
+  var EXEC = 'https://script.google.com/macros/s/AKfycbxsgrmwFbjnMrSBcSoGjxdND-f4W24Af5B-_dtGYa8lCxeg_Olbc2vmhOImnhbGXcCzGQ/exec';
+  var POLL_MS = 3000;
+  // Google 字型：有粗體的才要求 700，只有一種粗細的不能要求（會整個載入失敗）
+  var FONTS = { 'Outfit': 1, 'Handlee': 0, 'Orbitron': 1, 'Bungee': 0, 'Fredoka': 1, 'Russo One': 0, 'Press Start 2P': 0, 'Chakra Petch': 1, 'Zen Maru Gothic': 1, 'Noto Sans TC': 1 };
+  var q = location.search + location.hash;
+  var preview = /[?&#]preview/.test(q), demo = /[?&#]demo/.test(q);
+  var $ = function (id) { return document.getElementById(id); };
+  var S = { st: null, off: null, look: null, override: null, seenAt: 0, txt: '', fails: 0, jsonp: false, n: 0, fontsAsked: {} };
+  if (preview) document.body.classList.add('pv');
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function hms(sec) { return pad(Math.floor(sec / 3600)) + ':' + pad(Math.floor(sec % 3600 / 60)) + ':' + pad(sec % 60); }
+  function short(sec) { sec = Math.abs(sec); var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return h ? h + ':' + pad(m) + ':' + pad(s) : m + ':' + pad(s); }
+
+  /* ---------- 字型與樣式 ---------- */
+  function askFont(href) {
+    if (S.fontsAsked[href]) return; S.fontsAsked[href] = 1;
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l);
+  }
+  function loadFonts(look) {
+    var f = look.font in FONTS ? look.font : 'Outfit';
+    askFont('https://fonts.googleapis.com/css2?family=' + f.replace(/ /g, '+') + (FONTS[f] ? ':wght@400;700' : '') + '&display=swap');
+    // 上方小字有中文時，只下載用到的字
+    if (look.label && /[^\x00-\x7f]/.test(look.label)) askFont('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap&text=' + encodeURIComponent(look.label + '加時倒數'));
+    return f;
+  }
+  function measure(font, weight) {
+    // 每個數字給一樣的寬度 → 倒數時整串不會左右抖
+    try {
+      var c = document.createElement('canvas').getContext('2d'); c.font = weight + ' 100px "' + font + '"';
+      var w = 0; for (var i = 0; i < 10; i++) w = Math.max(w, c.measureText(String(i)).width);
+      var cw = c.measureText(':').width;
+      if (w > 10) { $('box').style.setProperty('--dw', (w / 100 * 1.04).toFixed(3) + 'em'); $('box').style.setProperty('--cw', (Math.max(cw, 20) / 100 * 1.1).toFixed(3) + 'em'); }
+    } catch (e) { /* 量不到就用預設寬度 */ }
+    S.txt = ''; render();
+    $('box').classList.add('ready');
+  }
+  function applyLook(look) {
+    if (!look) return;
+    var key = JSON.stringify(look);
+    if (key === S.lookKey) return; S.lookKey = key;
+    var f = loadFonts(look), weight = look.bold ? 700 : 400, box = $('box');
+    box.style.setProperty('--f', '"' + f + '"');
+    box.style.setProperty('--sz', (Number(look.size) || 100) + 'px');
+    box.style.setProperty('--c', look.color || '#fff');
+    box.style.setProperty('--w', weight);
+    box.style.setProperty('--bg', look.bg || '#000');
+    box.classList.toggle('bg', !!look.bgOn);
+    box.classList.toggle('sh', !!look.shadow);
+    $('lbl').textContent = look.label || '';
+    var done = function () { measure(f, weight); };
+    if (document.fonts && document.fonts.load) {
+      var t = setTimeout(done, 2500);
+      document.fonts.load(weight + ' 100px "' + f + '"', '0123456789:').then(function () { clearTimeout(t); done(); }, function () { clearTimeout(t); done(); });
+    } else done();
+  }
+
+  /* ---------- 畫面 ---------- */
+  function remainSec() {
+    var st = S.st; if (!st) return null;
+    var now = Date.now() + (S.off || 0);
+    var ms = st.status === 'running' ? Math.max(0, st.endAt - now) : Math.max(0, st.remain || 0);
+    return Math.ceil(ms / 1000);
+  }
+  function render() {
+    var sec = remainSec(); if (sec === null) return;
+    var txt = hms(sec); if (txt === S.txt) return; S.txt = txt;
+    $('t').innerHTML = txt.split('').map(function (ch) { return '<span' + (ch === ':' ? ' class="c"' : '') + '>' + ch + '</span>'; }).join('');
+  }
+  function popup(r) {
+    var look = S.override || S.look || {};
+    if (!look.showAdd || !r.sec) return;
+    var el = document.createElement('div');
+    el.className = 'add' + (r.sec < 0 ? ' neg' : '');
+    el.textContent = (r.sec > 0 ? '+' : '−') + short(r.sec);
+    if (r.name && r.name !== '手動') { var s = document.createElement('small'); s.textContent = r.name; el.appendChild(s); }
+    $('adds').appendChild(el);
+    setTimeout(function () { el.remove(); }, 3500);
+    var box = $('box'); box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump');
+  }
+  function onData(d, t0, t1) {
+    if (!d || !d.status) throw new Error('資料格式不對');
+    var off = d.now - (t0 + t1) / 2;
+    S.off = S.off === null ? off : S.off * 0.7 + off * 0.3;
+    S.look = d.look;
+    applyLook(S.override || d.look);
+    var recent = d.recent || [];
+    if (S.st) recent.forEach(function (r) { if (r.at > S.seenAt) popup(r); });
+    recent.forEach(function (r) { S.seenAt = Math.max(S.seenAt, r.at); });
+    if (!S.st) S.seenAt = Math.max(S.seenAt, d.now - 1000);
+    S.st = d;
+    S.fails = 0; $('err').classList.remove('on');
+    render();
+  }
+
+  /* ---------- 讀取狀態（先用 fetch，不行就改用 JSONP） ---------- */
+  function viaFetch(t0) {
+    return fetch(EXEC + '?api=timer&_=' + t0, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+  function viaJsonp(t0) {
+    return new Promise(function (resolve, reject) {
+      var cb = '__tm' + (++S.n), s = document.createElement('script');
+      var clean = function () { clearTimeout(to); try { delete window[cb]; } catch (e) { window[cb] = undefined; } s.remove(); };
+      var to = setTimeout(function () { clean(); reject(new Error('逾時')); }, 9000);
+      window[cb] = function (d) { clean(); resolve(d); };
+      s.onerror = function () { clean(); reject(new Error('載入失敗')); };
+      s.src = EXEC + '?api=timer&cb=' + cb + '&_=' + t0;
+      document.head.appendChild(s);
+    });
+  }
+  function poll() {
+    var t0 = Date.now();
+    var p = S.jsonp || !window.fetch ? viaJsonp(t0) : viaFetch(t0).catch(function () { S.jsonp = true; return viaJsonp(t0); });
+    p.then(function (d) { onData(d, t0, Date.now()); }).catch(function (e) {
+      S.fails++;
+      if (S.fails >= 2) { $('err').textContent = '暫時讀不到倒數資料（' + (e && e.message || e) + '），會自動重試'; $('err').classList.add('on'); }
+    }).then(function () { setTimeout(poll, S.fails ? Math.min(15000, POLL_MS * (1 + S.fails)) : POLL_MS); });
+  }
+
+  /* ---------- 後台預覽：收到新的樣式就立刻套用 ---------- */
+  window.addEventListener('message', function (e) {
+    var m = e.data; if (!m || m.type !== 'timerPreview') return;
+    if (m.look) { S.override = m.look; applyLook(m.look); }
+    if (m.state) { S.st = m.state; S.off = 0; S.txt = ''; render(); }
+    if (m.pop) popup(m.pop);
+  });
+
+  setInterval(render, 200);
+  if (demo) {
+    var now = Date.now();
+    S.off = 0;
+    S.st = { status: 'running', endAt: now + (8 * 3600 - 7) * 1000, remain: 0, recent: [] };
+    S.override = { font: 'Outfit', size: 100, bold: true, color: '#ffffff', shadow: true, bgOn: false, bg: '#000000', label: /[?&#]label/.test(q) ? '加班時間' : '', showAdd: true };
+    applyLook(S.override);
+    setTimeout(function () { S.st.endAt += 1200000; popup({ sec: 1200, name: '夜貓子阿凱' }); }, 1800);
+    render();
+  } else poll();
+})();
+</script>
+</body>
+</html>
