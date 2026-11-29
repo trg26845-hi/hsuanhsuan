@@ -58,13 +58,15 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     radial-gradient(circle at 47% 58%,#fff 0 .008em,transparent .016em),radial-gradient(circle at 95% 46%,#fff 0 .01em,transparent .018em),
     radial-gradient(circle at 66% 12%,#fff 0 .008em,transparent .016em),radial-gradient(circle at 30% 86%,#fff 0 .008em,transparent .016em);
   animation:twinkle 4.5s ease-in-out infinite}
-.th-hsuan .tile{display:block;position:relative;flex:none;width:1.62em;height:1.62em;border-radius:.3em;overflow:hidden;z-index:1;
+.th-hsuan .emo .tile{display:block}
+.th-hsuan .tile{position:relative;flex:none;width:1.62em;height:1.62em;border-radius:.3em;overflow:hidden;z-index:1;
   background:linear-gradient(160deg,#fbf8ff,var(--tileb));
   box-shadow:0 0 0 .03em rgba(255,255,255,.85),0 .06em .2em rgba(0,0,0,.45),0 0 .3em -.04em var(--glow)}
 .th-hsuan .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
 .th-hsuan .bump .tile{animation:hop .8s cubic-bezier(.2,1.6,.4,1)}
 .th-hsuan .main{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;min-width:0}
-.th-hsuan .tag{display:flex;align-items:center;gap:.06em;font:700 .13em/1 'Outfit',sans-serif;letter-spacing:.32em;color:var(--a1);opacity:.9;margin:0 0 .3em .1em;white-space:nowrap}
+.th-hsuan .tagon .tag{display:flex}
+.th-hsuan .tag{align-items:center;gap:.06em;font:700 .13em/1 'Outfit',sans-serif;letter-spacing:.32em;color:var(--a1);opacity:.9;margin:0 0 .3em .1em;white-space:nowrap}
 .th-hsuan .tag svg{width:1.15em;height:1.15em;fill:var(--a2)}
 .th-hsuan .pill{display:inline-block;margin-left:.6em;padding:.25em .7em .3em;border-radius:99em;letter-spacing:.12em;font:900 1em/1 'Zen Maru Gothic','Noto Sans TC',sans-serif;color:#fff;background:linear-gradient(110deg,var(--a2),var(--a3))}
 .th-hsuan .pill:empty{display:none}
@@ -76,7 +78,10 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
 .th-hsuan.run .t span.c{animation:colon 1s ease-in-out infinite}
 .th-hsuan .bump .t{animation:bump .7s cubic-bezier(.2,1.6,.4,1)}
 .th-hsuan .spark{display:block;position:absolute;width:.16em;height:.16em;fill:#fff;filter:drop-shadow(0 0 .05em var(--a2));pointer-events:none;z-index:2;animation:spark 3.2s ease-in-out infinite}
-.th-hsuan .spark.s1{left:1.52em;top:-.06em}
+.th-hsuan .spark.s1{left:.5em;top:-.06em}
+.th-hsuan .emo .spark.s1{left:1.52em}
+/* 沒有表情圖時左右留一樣的邊 */
+.th-hsuan .box:not(.emo){padding-left:.36em}
 .th-hsuan .spark.s2{right:.16em;top:.12em;width:.11em;height:.11em;animation-delay:-1.1s}
 .th-hsuan .spark.s3{right:1.2em;bottom:-.05em;width:.13em;height:.13em;animation-delay:-2s}
 .th-hsuan .spark.s4{left:-.05em;bottom:.2em;width:.1em;height:.1em;animation-delay:-.6s}
@@ -194,7 +199,10 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
       askFont('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&display=swap&text=' + encodeURIComponent(cjk));
       // 圓體是日文字型，沒有的繁體字（例如「囉」「內」）用粗體思源黑體補
       askFont('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap&text=' + encodeURIComponent(cjk));
-      preloadEmotes(look.emote);
+      // 表情圖、OVERTIME 小標和狀態標籤（休息中／下班囉）預設不顯示，後台可以打開
+      box.classList.toggle('emo', !!look.showEmote);
+      box.classList.toggle('tagon', !!look.showTag);
+      if (look.showEmote) preloadEmotes(look.emote);
       S.emoKey = ''; updateEmote();
     } else {
       f = look.font in FONTS ? look.font : 'Outfit'; weight = look.bold ? 700 : 400;
@@ -233,11 +241,12 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
   function updateEmote() {
     if (S.theme !== 'hsuan') return;
     var look = S.override || S.look || {}, status = statusNow();
-    var k = S.hold && Date.now() < S.hold.until ? S.hold.k : status === 'running' ? (EMOTES.indexOf(look.emote) >= 0 ? look.emote : 'fight') : (STATE_EMO[status] || 'hello');
-    if (k !== S.emoKey) { S.emoKey = k; $('emo').src = emoUrl(k); }
-    var pill = PILL[status] || '';
-    if ($('pill').textContent !== pill) $('pill').textContent = pill;
     $('box').parentNode.classList.toggle('run', status === 'running');
+    if (!look.showEmote && !look.showTag) return;
+    var k = S.hold && Date.now() < S.hold.until ? S.hold.k : status === 'running' ? (EMOTES.indexOf(look.emote) >= 0 ? look.emote : 'fight') : (STATE_EMO[status] || 'hello');
+    if (look.showEmote && k !== S.emoKey) { S.emoKey = k; $('emo').src = emoUrl(k); }
+    var pill = look.showTag ? PILL[status] || '' : '';
+    if ($('pill').textContent !== pill) $('pill').textContent = pill;
   }
 
   /* ---------- 畫面 ---------- */
@@ -334,7 +343,7 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     S.off = 0;
     S.st = { status: /[?&#]paused/.test(q) ? 'paused' : /[?&#]ended/.test(q) ? 'ended' : 'running', endAt: now + (8 * 3600 - 7) * 1000, remain: /[?&#]ended/.test(q) ? 0 : 5 * 3600 * 1000 + 42 * 60000 + 9000, recent: [] };
     var sm = q.match(/[?&#]scheme=(\w+)/);
-    S.override = { theme: plain ? 'plain' : 'hsuan', scheme: sm ? sm[1] : 'violet', emote: 'fight', font: 'Outfit', size: 100, bold: true, color: '#ffffff', shadow: true, bgOn: false, bg: '#000000', label: plain ? '' : '宣宣加班中', showAdd: true };
+    S.override = { theme: plain ? 'plain' : 'hsuan', scheme: sm ? sm[1] : 'violet', emote: 'fight', showEmote: /[?&#]emo/.test(q), showTag: /[?&#]tag/.test(q), font: 'Outfit', size: 100, bold: true, color: '#ffffff', shadow: true, bgOn: false, bg: '#000000', label: /[?&#]label/.test(q) ? '宣宣加班中' : '', showAdd: true };
     applyLook(S.override);
     if (/[?&#]pop/.test(q)) setTimeout(function () { if (S.st.status === 'running') S.st.endAt += 900000; popup({ sec: 900, name: '夜貓子阿凱', kind: '訂閱' }); }, 1500);
     render();
