@@ -192,6 +192,8 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
       S.fontCss = askFont('https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&display=swap');
       // 中文圓體只下載會用到的字（標題、狀態、加時泡泡裡的名字會用系統字補）
       askFont('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&display=swap&text=' + encodeURIComponent(cjk));
+      // 圓體是日文字型，沒有的繁體字（例如「囉」「內」）用粗體思源黑體補
+      askFont('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap&text=' + encodeURIComponent(cjk));
       preloadEmotes(look.emote);
       S.emoKey = ''; updateEmote();
     } else {

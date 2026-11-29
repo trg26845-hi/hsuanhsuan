@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>宣宣的斗內條</title>
+<!--
+  OBS 用的斗內條（目標進度條，背景透明）。
+  目標、標題、要算哪些（現金／小奇點／訂閱）、手動加的現金都在管理後台「斗內條」分頁設定；
+  這頁每 4 秒向 Google 網站讀一次（?api=bar）。
+  網址參數：?preview＝棋盤格底（預覽用）　?demo＝不連網站的示範
+-->
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+body{display:flex;flex-direction:column;justify-content:flex-end;padding:0 10px 10px;box-sizing:border-box;-webkit-font-smoothing:antialiased}
+body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24px 24px}
+.panel{--s:1;--f1:#6e4dff;--f2:#a46bff;--f3:#ff8fd0;--glow:rgba(164,107,255,.7);
+  position:relative;font-size:calc(20px * var(--s));padding:.7em .85em .8em;border-radius:1em;color:#f7f3ff;
+  background:rgba(17,13,28,.8);border:1px solid rgba(205,190,255,.26);box-shadow:0 .9em 2em -.9em rgba(0,0,0,.7);
+  opacity:0;transition:opacity .4s}
+.panel.ready{opacity:1}
+.row{display:flex;align-items:baseline;gap:.6em;margin-bottom:.5em}
+.ttl{display:flex;align-items:center;gap:.35em;min-width:0;font:900 1.1em/1.2 'Zen Maru Gothic','Noto Sans TC','Microsoft JhengHei',sans-serif;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 .1em .4em rgba(0,0,0,.5)}
+.ttl svg{flex:none;width:.85em;height:.85em;fill:var(--f3);filter:drop-shadow(0 0 .2em var(--glow))}
+.done{display:none;flex:none;padding:.18em .6em .22em;border-radius:99em;font-size:.62em;letter-spacing:.1em;background:linear-gradient(110deg,var(--f2),var(--f3));color:#fff}
+.full .done{display:inline-block;animation:pulse 1.6s ease-in-out infinite}
+.num{margin-left:auto;flex:none;font:800 1.2em/1 'Outfit','Noto Sans TC',sans-serif;white-space:nowrap}
+.num small{font-size:.75em;font-weight:600;color:rgba(234,226,255,.7)}
+.bar{position:relative;height:1.35em;border-radius:99em;background:rgba(255,255,255,.12);overflow:hidden}
+.fill{position:absolute;inset:0 auto 0 0;width:0;border-radius:99em;background:linear-gradient(90deg,var(--f1),var(--f2),var(--f3));box-shadow:0 0 1em var(--glow);transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+.fill::after{content:"";position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(120deg,rgba(255,255,255,.2) 0 .6em,transparent .6em 1.2em);animation:stripe 1s linear infinite}
+.pct{position:absolute;inset:0;display:grid;place-items:center;font:800 .78em/1 'Outfit',sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.85)}
+.no-pct .pct,.no-amt .num{display:none}
+.adds{position:absolute;right:.9em;bottom:100%;display:flex;flex-direction:column;align-items:flex-end;gap:.2em;pointer-events:none}
+.add{padding:.2em .65em .25em;border-radius:99em;font:800 .95em/1 'Outfit','Noto Sans TC',sans-serif;color:#fff;background:linear-gradient(110deg,var(--f2),var(--f3));box-shadow:0 0 1em -.2em var(--glow);animation:pop 3.4s ease forwards}
+.add.neg{background:#6f5a8f}
+@keyframes stripe{to{background-position:1.38em 0}}
+@keyframes pop{0%{opacity:0;transform:translateY(.6em) scale(.7)}12%{opacity:1;transform:translateY(-.2em) scale(1.08)}22%{transform:translateY(-.2em) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-1em)}}
+@keyframes pulse{50%{filter:brightness(1.25)}}
+.err{position:fixed;left:8px;top:6px;font:12px/1.4 system-ui,'Microsoft JhengHei',sans-serif;color:#ffb3bd;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;display:none}
+.pv .err.on{display:block}
+@media (prefers-reduced-motion:reduce){.fill::after,.full .done{animation:none}}
+</style>
+</head>
+<body>
+<div class="panel" id="panel">
+  <div class="row">
+    <div class="ttl"><svg viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg><span id="ttl"></span><span class="done">達成！</span></div>
+    <div class="num"><span id="cur">$0</span> <small>/ <span id="tgt">$0</span></small></div>
+  </div>
+  <div class="bar"><div class="fill" id="fill"></div><div class="pct" id="pct">0%</div></div>
+  <div class="adds" id="adds"></div>
+</div>
+<div class="err" id="err"></div>
+<script>
+(function () {
+  'use strict';
+  var EXEC = 'https://script.google.com/macros/s/AKfycbxsgrmwFbjnMrSBcSoGjxdND-f4W24Af5B-_dtGYa8lCxeg_Olbc2vmhOImnhbGXcCzGQ/exec';
+  var POLL_MS = 4000;
+  var SCHEMES = {
+    violet: ['#6e4dff', '#a46bff', '#ff8fd0', 'rgba(164,107,255,.7)'],
+    pink: ['#d63c9c', '#ff8fd0', '#ffc2e6', 'rgba(255,120,200,.6)'],
+    blue: ['#3d6bff', '#7cb8ff', '#b39bff', 'rgba(90,160,255,.6)'],
+    honey: ['#e89a1c', '#f5c04a', '#ffe08a', 'rgba(245,190,80,.55)'],
+    mint: ['#17a888', '#5fe0b0', '#a8f5da', 'rgba(80,220,170,.55)'],
+    night: ['#3b2a9e', '#6e4dff', '#7cc8ff', 'rgba(110,77,255,.7)']
+  };
+  var q = location.search + location.hash;
+  var preview = /[?&#]preview/.test(q), demo = /[?&#]demo/.test(q);
+  var $ = function (id) { return document.getElementById(id); };
+  var S = { d: null, override: null, shown: null, lookKey: '', fonts: {}, fails: 0, jsonp: false, n: 0, anim: 0 };
+  if (preview) document.body.classList.add('pv');
+
+  function money(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+  function askFont(href) { if (S.fonts[href]) return; S.fonts[href] = 1; var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); }
+
+  function applyLook(look, title) {
+    look = look || {};
+    var key = JSON.stringify(look) + '|' + title;
+    if (key === S.lookKey) return; S.lookKey = key;
+    var p = $('panel'), sc = SCHEMES[look.scheme] || SCHEMES.violet;
+    p.style.setProperty('--s', ((Number(look.size) || 100) / 100).toFixed(2));
+    ['--f1', '--f2', '--f3', '--glow'].forEach(function (k, i) { p.style.setProperty(k, sc[i]); });
+    p.classList.toggle('no-amt', look.showAmt === false);
+    p.classList.toggle('no-pct', look.showPct === false);
+    askFont('https://fonts.googleapis.com/css2?family=Outfit:wght@600;800&display=swap');
+    askFont('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@900&display=swap&text=' + encodeURIComponent((title || '') + '達成！'));
+    // 圓體是日文字型，沒有的繁體字（例如「內」）用粗體思源黑體補，粗細才一致
+    askFont('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@900&display=swap&text=' + encodeURIComponent((title || '') + '達成！'));
+  }
+
+  // 金額從舊的數字跑到新的數字
+  function countTo(from, to) {
+    var t0 = Date.now(), id = ++S.anim;
+    (function step() {
+      if (id !== S.anim) return;
+      var k = Math.min(1, (Date.now() - t0) / 1200), e = 1 - Math.pow(1 - k, 3);
+      $('cur').textContent = money(from + (to - from) * e);
+      if (k < 1) requestAnimationFrame(step);
+    })();
+  }
+  function popup(diff) {
+    var el = document.createElement('div');
+    el.className = 'add' + (diff < 0 ? ' neg' : '');
+    el.textContent = (diff > 0 ? '+' : '−') + money(Math.abs(diff));
+    $('adds').appendChild(el);
+    while ($('adds').children.length > 3) $('adds').firstChild.remove();
+    setTimeout(function () { el.remove(); }, 3500);
+  }
+  // 後台預覽時，還沒儲存的標題、目標、樣式蓋在讀到的資料上
+  function view(d) {
+    var o = S.override; if (!o) return d;
+    var v = JSON.parse(JSON.stringify(d));
+    if (o.look) v.look = o.look;
+    if (o.title !== undefined) v.title = o.title;
+    if (o.target) v.target = o.target;
+    return v;
+  }
+  function render(d) {
+    d = view(d);
+    var look = d.look || {};
+    applyLook(look, d.title);
+    $('ttl').textContent = d.title || '';
+    $('tgt').textContent = money(d.target);
+    var pct = d.target > 0 ? d.current / d.target * 100 : 0;
+    $('fill').style.width = Math.max(0, Math.min(100, pct)) + '%';
+    $('pct').textContent = Math.floor(Math.max(0, pct)) + '%';
+    $('panel').classList.toggle('full', pct >= 100);
+    if (S.shown === null) $('cur').textContent = money(d.current);
+    else if (d.current !== S.shown) { countTo(S.shown, d.current); popup(d.current - S.shown); }
+    S.shown = d.current;
+    $('panel').classList.add('ready');
+  }
+  function onData(d) {
+    if (!d || typeof d.current !== 'number') throw new Error('資料格式不對');
+    S.d = d; S.fails = 0; $('err').classList.remove('on');
+    render(d);
+  }
+
+  /* ---------- 讀取（先用 fetch，不行就改用 JSONP） ---------- */
+  function viaFetch(t0) { return fetch(EXEC + '?api=bar&_=' + t0, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); }
+  function viaJsonp(t0) {
+    return new Promise(function (resolve, reject) {
+      var cb = '__bar' + (++S.n), s = document.createElement('script');
+      var clean = function () { clearTimeout(to); try { delete window[cb]; } catch (e) { window[cb] = undefined; } s.remove(); };
+      var to = setTimeout(function () { clean(); reject(new Error('逾時')); }, 9000);
+      window[cb] = function (d) { clean(); resolve(d); };
+      s.onerror = function () { clean(); reject(new Error('載入失敗')); };
+      s.src = EXEC + '?api=bar&cb=' + cb + '&_=' + t0;
+      document.head.appendChild(s);
+    });
+  }
+  function poll() {
+    var t0 = Date.now();
+    var p = S.jsonp || !window.fetch ? viaJsonp(t0) : viaFetch(t0).catch(function () { S.jsonp = true; return viaJsonp(t0); });
+    p.then(onData).catch(function (e) {
+      S.fails++;
+      if (S.fails >= 2) { $('err').textContent = '暫時讀不到斗內條資料（' + (e && e.message || e) + '），會自動重試'; $('err').classList.add('on'); }
+    }).then(function () { setTimeout(poll, S.fails ? Math.min(15000, POLL_MS * (1 + S.fails)) : POLL_MS); });
+  }
+
+  /* ---------- 後台預覽：改設定時立刻套用 ---------- */
+  window.addEventListener('message', function (e) {
+    var m = e.data; if (!m || m.type !== 'barPreview') return;
+    S.override = { look: m.look, title: m.title, target: m.target };
+    if (m.state) S.d = m.state;
+    if (!S.d) S.d = { title: '', target: 10000, current: 0, look: {} };
+    render(S.d);
+    if (m.pop) popup(m.pop);
+  });
+
+  if (demo) {
+    var d0 = { title: '宣宣的斗內目標', target: 10000, current: 3200, look: { scheme: (q.match(/[?&#]scheme=(\w+)/) || [])[1] || 'violet', size: 100, showAmt: true, showPct: true } };
+    if (/[?&#]full/.test(q)) d0.current = 10350;
+    onData(d0);
+    setTimeout(function () { var d1 = JSON.parse(JSON.stringify(d0)); d1.current += 500; onData(d1); }, 1200);
+  } else poll();
+})();
+</script>
+</body>
+</html>
