@@ -23,6 +23,12 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
 .t span{display:inline-block;text-align:center;width:var(--dw)}
 .t span.c{width:var(--cw);position:relative;top:-.05em}
 .adds{position:absolute;display:flex;flex-direction:column;gap:.05em;pointer-events:none;z-index:3}
+/* 加時動畫：很多可愛數字／圖案從左上、右上飛進倒數 */
+.flyl{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
+.fly{position:absolute;left:0;top:0;line-height:1;white-space:nowrap;will-change:transform,opacity}
+.fly.dg{font-family:'Fredoka','Outfit',sans-serif;font-weight:700;
+  text-shadow:0 .07em 0 #fff,.07em 0 0 #fff,-.07em 0 0 #fff,0 -.07em 0 #fff,.05em .05em 0 #fff,-.05em .05em 0 #fff,.05em -.05em 0 #fff,-.05em -.05em 0 #fff,0 .14em .25em rgba(60,20,90,.45)}
+.fly svg{display:block;width:1em;height:1em;overflow:visible;filter:drop-shadow(0 .06em .12em rgba(60,20,90,.45))}
 .err{position:fixed;left:8px;bottom:6px;font:12px/1.4 system-ui,'Microsoft JhengHei',sans-serif;color:#ffb3bd;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;display:none}
 .pv .err.on{display:block}
 .tile,.tag,.spark,.pill{display:none}
@@ -116,6 +122,7 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
   <svg class="spark s4" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
   <div class="adds" id="adds"></div>
 </div>
+<div class="flyl" id="flyl"></div>
 <div class="err" id="err"></div>
 <script>
 (function () {
@@ -267,6 +274,61 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     if (k === '手動' || !k) return '';
     return k;
   }
+  /* ---------- 加時動畫：很多可愛數字／圖案飛進來 ---------- */
+  var FLY_COLORS = ['#ff8fd0', '#b39bff', '#7cc8ff', '#ffd45e', '#6fe3b5', '#ffb38a', '#ff7a9a'];
+  var FLY_KINDS = ['digits', 'stars', 'hearts', 'sparkles', 'coins', 'mix'];
+  function flySvg(kind, color) {
+    var st = 'stroke="#fff" stroke-width="1.6" stroke-linejoin="round"';
+    if (kind === 'stars') return '<svg viewBox="0 0 24 24"><path fill="' + color + '" ' + st + ' d="M12 1.8l3 6.4 7 .9-5.1 4.8 1.3 6.9L12 17.5l-6.2 3.3 1.3-6.9L2 9.1l7-.9z"/></svg>';
+    if (kind === 'hearts') return '<svg viewBox="0 0 24 24"><path fill="' + color + '" ' + st + ' d="M12 21s-7.6-4.6-9.7-9.3C.8 8.3 3 4.4 6.8 4.4c2.1 0 3.6 1.2 4.3 2.5.7-1.3 2.2-2.5 4.3-2.5 3.8 0 6 3.9 4.5 7.3C19.6 16.4 12 21 12 21z"/></svg>';
+    if (kind === 'sparkles') return '<svg viewBox="0 0 24 24"><path fill="' + color + '" ' + st + ' d="M12 1C13 8 16 11 23 12 16 13 13 16 12 23 11 16 8 13 1 12 8 11 11 8 12 1Z"/></svg>';
+    return '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#ffc83d" stroke="#fff3c0" stroke-width="1.6"/><circle cx="12" cy="12" r="7" fill="none" stroke="#e39a22" stroke-width="1.3"/><path fill="#fff8d8" d="M12 6.8c.5 2.8 1.5 3.8 4.3 4.3-2.8.5-3.8 1.5-4.3 4.3-.5-2.8-1.5-3.8-4.3-4.3 2.8-.5 3.8-1.5 4.3-4.3z"/></svg>';
+  }
+  function flyIn(sec, look) {
+    var dir = look.addFly;
+    if (!dir || dir === 'none' || !(sec > 0) || !Element.prototype.animate) return;
+    var kind = FLY_KINDS.indexOf(look.addKind) >= 0 ? look.addKind : 'digits';
+    if (kind === 'digits' || kind === 'mix') askFont('https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap&text=0123456789');
+    var n = Math.max(1, Math.min(80, Math.round(Number(look.addCount) || 20)));
+    var t = $('t').getBoundingClientRect(), W = window.innerWidth;
+    var src = short(sec).replace(/\D/g, '').replace(/^0+/, '') || '1';   // 加了幾分幾秒，就多飛那幾個數字
+    var base = Number(look.size) || 100, bumped = false, spread = Math.min(1300, 45 * n);
+    for (var i = 0; i < n; i++) {
+      var side = dir === 'both' ? (i % 2 ? 'right' : 'left') : dir;
+      var k = kind === 'mix' ? FLY_KINDS[Math.floor(Math.random() * 5)] : kind;
+      var color = FLY_COLORS[Math.floor(Math.random() * FLY_COLORS.length)];
+      var el = document.createElement('span');
+      el.className = 'fly' + (k === 'digits' ? ' dg' : '');
+      var fs = base * (k === 'digits' ? 0.42 + Math.random() * 0.4 : 0.3 + Math.random() * 0.28);
+      el.style.fontSize = fs.toFixed(1) + 'px';
+      if (k === 'digits') { el.textContent = Math.random() < 0.65 ? src.charAt(i % src.length) : String(Math.floor(Math.random() * 10)); el.style.color = color; }
+      else el.innerHTML = flySvg(k, color);
+      $('flyl').appendChild(el);
+      var x0 = side === 'left' ? -fs * 0.5 + Math.random() * fs : W + fs * 0.5 - Math.random() * fs;
+      var y0 = -fs * 0.6 + Math.random() * fs * 0.8;
+      var x1 = t.left + t.width * (0.06 + Math.random() * 0.88), y1 = t.top + t.height * (0.25 + Math.random() * 0.5);
+      var mx = x0 + (x1 - x0) * (0.4 + Math.random() * 0.2), my = Math.min(y0, y1) - 20 - Math.random() * 50;
+      var r0 = Math.random() * 60 - 30, spin = (side === 'left' ? 1 : -1) * (200 + Math.random() * 260);
+      var dur = 950 + Math.random() * 650, delay = i * spread / n + Math.random() * 90;
+      var c = ' translate(-50%,-50%) ';
+      el.animate([
+        { transform: 'translate(' + x0 + 'px,' + y0 + 'px)' + c + 'rotate(' + r0 + 'deg) scale(.35)', opacity: 0 },
+        { transform: 'translate(' + x0 + 'px,' + y0 + 'px)' + c + 'rotate(' + r0 + 'deg) scale(.9)', opacity: 1, offset: 0.08 },
+        { transform: 'translate(' + mx + 'px,' + my + 'px)' + c + 'rotate(' + (r0 + spin * 0.5) + 'deg) scale(1.15)', opacity: 1, offset: 0.5 },
+        { transform: 'translate(' + x1 + 'px,' + y1 + 'px)' + c + 'rotate(' + (r0 + spin) + 'deg) scale(.95)', opacity: 1, offset: 0.9 },
+        { transform: 'translate(' + x1 + 'px,' + y1 + 'px)' + c + 'rotate(' + (r0 + spin) + 'deg) scale(.15)', opacity: 0 }
+      ], { duration: dur, delay: delay, easing: 'ease-in-out', fill: 'both' }).onfinish = (function (e) { return function () { e.remove(); }; })(el);
+      if (!bumped) { bumped = true; setTimeout(bump, delay + dur * 0.9); }
+    }
+    setTimeout(bump, spread + 1300);
+  }
+  function bump() { var box = $('box'); box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump'); }
+  // 有人加時：可愛數字／圖案飛進來＋「+15:00 名字」泡泡
+  function onAdd(r) {
+    var look = S.override || S.look || {};
+    flyIn(r.sec, look);
+    popup(r);
+  }
   function popup(r) {
     var look = S.override || S.look || {};
     if (look.showAdd === false || !r.sec) return;
@@ -286,7 +348,7 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     $('adds').appendChild(el);
     while ($('adds').children.length > 3) $('adds').firstChild.remove();
     setTimeout(function () { el.remove(); }, 3900);
-    var box = $('box'); box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump');
+    bump();
   }
   function onData(d, t0, t1) {
     if (!d || !d.status) throw new Error('資料格式不對');
@@ -295,7 +357,7 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     S.look = d.look;
     applyLook(S.override || d.look);
     var recent = d.recent || [];
-    if (S.st) recent.forEach(function (r) { if (r.at > S.seenAt) popup(r); });
+    if (S.st) recent.forEach(function (r) { if (r.at > S.seenAt) onAdd(r); });
     recent.forEach(function (r) { S.seenAt = Math.max(S.seenAt, r.at); });
     if (!S.st) S.seenAt = Math.max(S.seenAt, d.now - 1000);
     S.st = d;
@@ -332,7 +394,7 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     var m = e.data; if (!m || m.type !== 'timerPreview') return;
     if (m.look) { S.override = m.look; applyLook(m.look); }
     if (m.state) { S.st = m.state; S.off = 0; S.txt = ''; render(); }
-    if (m.pop) popup(m.pop);
+    if (m.pop) onAdd(m.pop);
   });
 
   // 任何字型晚一步下載完成 → 重新量數字寬度
@@ -343,9 +405,10 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     S.off = 0;
     S.st = { status: /[?&#]paused/.test(q) ? 'paused' : /[?&#]ended/.test(q) ? 'ended' : 'running', endAt: now + (8 * 3600 - 7) * 1000, remain: /[?&#]ended/.test(q) ? 0 : 5 * 3600 * 1000 + 42 * 60000 + 9000, recent: [] };
     var sm = q.match(/[?&#]scheme=(\w+)/);
-    S.override = { theme: plain ? 'plain' : 'hsuan', scheme: sm ? sm[1] : 'violet', emote: 'fight', showEmote: /[?&#]emo/.test(q), showTag: /[?&#]tag/.test(q), font: 'Outfit', size: 100, bold: true, color: '#ffffff', shadow: true, bgOn: false, bg: '#000000', label: /[?&#]label/.test(q) ? '宣宣加班中' : '', showAdd: true };
+    S.override = { theme: plain ? 'plain' : 'hsuan', scheme: sm ? sm[1] : 'violet', emote: 'fight', showEmote: /[?&#]emo/.test(q), showTag: /[?&#]tag/.test(q), font: 'Outfit', size: 100, bold: true, color: '#ffffff', shadow: true, bgOn: false, bg: '#000000', label: /[?&#]label/.test(q) ? '宣宣加班中' : '', showAdd: true,
+      addFly: (q.match(/[?&#]fly=(\w+)/) || [])[1] || 'none', addKind: (q.match(/[?&#]kind=(\w+)/) || [])[1] || 'digits', addCount: Number((q.match(/[?&#]count=(\d+)/) || [])[1] || 20) };
     applyLook(S.override);
-    if (/[?&#]pop/.test(q)) setTimeout(function () { if (S.st.status === 'running') S.st.endAt += 900000; popup({ sec: 900, name: '夜貓子阿凱', kind: '訂閱' }); }, 1500);
+    if (/[?&#]pop/.test(q)) setTimeout(function () { if (S.st.status === 'running') S.st.endAt += 900000; onAdd({ sec: 900, name: '夜貓子阿凱', kind: '訂閱' }); }, 1500);
     render();
   } else poll();
 })();
