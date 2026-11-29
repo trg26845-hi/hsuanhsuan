@@ -97,6 +97,22 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
 @keyframes pulse{50%{filter:brightness(1.25)}}
 @keyframes twinkle{50%{opacity:.3}}
 @keyframes spark{0%,100%{opacity:.25;transform:scale(.6) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(45deg)}}
+/* ---------- 加錢動畫 ---------- */
+.adds.left{left:.9em;right:auto;align-items:flex-start}
+.fxl{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:visible}
+.fxo{position:absolute;left:0;top:0;will-change:transform,opacity}
+.fxo svg{display:block;width:100%;height:100%}
+.fx-star,.fx-heart{width:2.1em;height:2.1em;margin:-1.05em 0 0 -1.05em;filter:drop-shadow(0 0 .3em var(--glow)) drop-shadow(0 0 .12em #fff)}
+.fx-coin{width:1.05em;height:1.05em;margin:-.525em 0 0 -.525em;filter:drop-shadow(0 .08em .15em rgba(0,0,0,.5)) drop-shadow(0 0 .25em rgba(255,210,90,.8))}
+.fx-dot{width:.55em;height:.55em;margin:-.275em 0 0 -.275em;fill:#fff;filter:drop-shadow(0 0 .15em var(--f3))}
+.fx-ring{width:.4em;height:.4em;margin:-.2em 0 0 -.2em;border-radius:50%;border:.12em solid #fff;box-shadow:0 0 .6em var(--glow)}
+.fx-amt{padding:.2em .65em .25em;border-radius:99em;font:800 .95em/1 'Outfit','Noto Sans TC',sans-serif;color:#fff;white-space:nowrap;background:linear-gradient(110deg,var(--f2),var(--f3));box-shadow:0 0 1em -.2em var(--glow)}
+.bar.hit{animation:hit .55s ease}
+@keyframes hit{20%{transform:scale(1.025,1.3)}45%{transform:scale(.995,.9)}70%{transform:scale(1.005,1.05)}}
+.fill.flash{animation:flash .9s ease}
+@keyframes flash{0%{filter:brightness(2.1) saturate(1.3)}100%{filter:none}}
+.shine{position:absolute;top:0;bottom:0;width:28%;left:-28%;z-index:1;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.8),transparent)}
+
 .err{position:fixed;left:8px;top:6px;font:12px/1.4 system-ui,'Microsoft JhengHei',sans-serif;color:#ffb3bd;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;display:none}
 .pv .err.on{display:block}
 @media (prefers-reduced-motion:reduce){.fill::after,.full .done,.spark,.st-hsuan::before{animation:none}}
@@ -112,6 +128,7 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
   <svg class="spark s1" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
   <svg class="spark s2" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
   <div class="adds" id="adds"></div>
+  <div class="fxl" id="fxl"></div>
 </div>
 <div class="err" id="err"></div>
 <script>
@@ -179,13 +196,115 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
       if (k < 1) requestAnimationFrame(step);
     })();
   }
-  function popup(diff) {
+  function popup(diff, left) {
     var el = document.createElement('div');
     el.className = 'add' + (diff < 0 ? ' neg' : '');
     el.textContent = (diff > 0 ? '+' : '−') + money(Math.abs(diff));
+    $('adds').classList.toggle('left', !!left);
     $('adds').appendChild(el);
     while ($('adds').children.length > 3) $('adds').firstChild.remove();
     setTimeout(function () { el.remove(); }, 3500);
+  }
+
+  /* ---------- 加錢動畫：popR 右上彈出／popL 左上彈出／star 星星撞進來／heart 愛心撞進來／coin 金幣掉進來／shine 光芒掃過／none ---------- */
+  var FX = ['popR', 'popL', 'star', 'heart', 'coin', 'shine', 'none'];
+  var SPARK = '<svg viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>';
+  var SHAPES = {
+    star: '<svg viewBox="0 0 24 24"><defs><linearGradient id="gStar" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset=".45" stop-color="#ffd45e"/><stop offset="1" stop-color="#ff9bd6"/></linearGradient></defs><path fill="url(#gStar)" stroke="#fff" stroke-width=".9" stroke-linejoin="round" d="M12 1.6l3.1 6.5 7.1.9-5.2 4.9 1.3 7-6.3-3.4-6.3 3.4 1.3-7L1.8 9l7.1-.9z"/></svg>',
+    heart: '<svg viewBox="0 0 24 24"><defs><linearGradient id="gHeart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd6ee"/><stop offset=".5" stop-color="#ff6fb8"/><stop offset="1" stop-color="#b76bff"/></linearGradient></defs><path fill="url(#gHeart)" stroke="#fff" stroke-width=".9" d="M12 21s-7.6-4.6-9.7-9.3C.8 8.3 3 4.4 6.8 4.4c2.1 0 3.6 1.2 4.3 2.5.7-1.3 2.2-2.5 4.3-2.5 3.8 0 6 3.9 4.5 7.3C19.6 16.4 12 21 12 21z"/></svg>',
+    coin: '<svg viewBox="0 0 24 24"><defs><radialGradient id="gCoin" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff6c4"/><stop offset=".55" stop-color="#ffc83d"/><stop offset="1" stop-color="#d9891a"/></radialGradient></defs><circle cx="12" cy="12" r="11" fill="url(#gCoin)" stroke="#fff3c0" stroke-width="1"/><circle cx="12" cy="12" r="7.6" fill="none" stroke="#e39a22" stroke-width="1.2"/><path fill="#fff8d8" d="M12 6.5c.5 3 1.6 4.1 4.6 4.6-3 .5-4.1 1.6-4.6 4.6-.5-3-1.6-4.1-4.6-4.6 3-.5 4.1-1.6 4.6-4.6z"/></svg>'
+  };
+  function fxEl(cls, html) {
+    var el = document.createElement('div');
+    el.className = 'fxo ' + cls;
+    if (html) el.innerHTML = html;
+    $('fxl').appendChild(el);
+    return el;
+  }
+  // 進度條前端（撞擊點）在卡片裡的位置
+  function impact(pct) {
+    var p = $('panel').getBoundingClientRect(), b = $('fill').parentNode.getBoundingClientRect();
+    return { x: b.left - p.left + b.width * Math.max(0.03, Math.min(1, pct / 100)), y: b.top - p.top + b.height / 2, bh: b.height, pw: p.width, top: -p.top };
+  }
+  function tr(x, y, extra) { return 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)' + (extra || ''); }
+  function showAmt(g, diff) {
+    var el = fxEl('fx-amt');
+    el.textContent = '+' + money(diff);
+    var x = Math.max(40, Math.min(g.pw - 40, g.x)), y = g.y - g.bh / 2 - 6;
+    el.animate([
+      { transform: tr(x, y + 10, ' translate(-50%,-100%) scale(.6)'), opacity: 0 },
+      { transform: tr(x, y - 4, ' translate(-50%,-100%) scale(1.12)'), opacity: 1, offset: 0.12 },
+      { transform: tr(x, y - 8, ' translate(-50%,-100%) scale(1)'), opacity: 1, offset: 0.75 },
+      { transform: tr(x, y - 26, ' translate(-50%,-100%) scale(1)'), opacity: 0 }
+    ], { duration: 2600, easing: 'ease-out', fill: 'forwards' }).onfinish = function () { el.remove(); };
+  }
+  // 撞上去：小星星炸開、光圈、進度條震一下＋閃光、冒出金額
+  function hit(g, diff) {
+    for (var i = 0; i < 10; i++) {
+      var a = Math.PI * 2 * i / 10 + Math.random() * 0.4, dist = 22 + Math.random() * 26;
+      var d = fxEl('fx-dot', SPARK);
+      d.animate([
+        { transform: tr(g.x, g.y, ' scale(.4) rotate(0deg)'), opacity: 1 },
+        { transform: tr(g.x + Math.cos(a) * dist, g.y + Math.sin(a) * dist * 0.75, ' scale(1) rotate(90deg)'), opacity: 0 }
+      ], { duration: 650 + Math.random() * 250, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' }).onfinish = (function (el) { return function () { el.remove(); }; })(d);
+    }
+    var ring = fxEl('fx-ring');
+    ring.animate([{ transform: tr(g.x, g.y, ' scale(.5)'), opacity: 1 }, { transform: tr(g.x, g.y, ' scale(7)'), opacity: 0 }], { duration: 600, easing: 'ease-out', fill: 'forwards' }).onfinish = function () { ring.remove(); };
+    var bar = $('fill').parentNode, fill = $('fill');
+    bar.classList.remove('hit'); fill.classList.remove('flash'); void bar.offsetWidth;
+    bar.classList.add('hit'); fill.classList.add('flash');
+    showAmt(g, diff);
+  }
+  // 星星／愛心從左上方飛過來，越飛越快撞上進度條前端
+  function flyer(kind, g) {
+    var el = fxEl('fx-' + kind, SHAPES[kind]);
+    var x0 = Math.max(16, g.x - 240), y0 = g.top + 16;
+    if (g.y - y0 < 40) y0 = g.y - 70;
+    var dur = 950;
+    el.animate([
+      { transform: tr(x0, y0, ' rotate(-40deg) scale(.5)'), opacity: 0 },
+      { transform: tr(x0 + (g.x - x0) * 0.25, y0 + (g.y - y0) * 0.1, ' rotate(40deg) scale(1)'), opacity: 1, offset: 0.25 },
+      { transform: tr(g.x, g.y, ' rotate(' + (kind === 'heart' ? 0 : 360) + 'deg) scale(1.15)'), opacity: 1, offset: 0.96 },
+      { transform: tr(g.x, g.y, ' scale(.2)'), opacity: 0 }
+    ], { duration: dur, easing: 'cubic-bezier(.5,0,.85,.55)', fill: 'forwards' }).onfinish = function () { el.remove(); };
+    return Math.round(dur * 0.96);
+  }
+  // 金幣：四枚接連從上面掉進進度條前端
+  function coins(g) {
+    var n = 4, dur = 650, gap = 130;
+    for (var i = 0; i < n; i++) {
+      (function (i) {
+        var c = fxEl('fx-coin', SHAPES.coin);
+        var x0 = g.x + (Math.random() * 60 - 30), y0 = Math.min(g.top + 10, g.y - 60);
+        c.style.opacity = 0;
+        c.animate([
+          { transform: tr(x0, y0, ' rotateY(0deg)'), opacity: 0 },
+          { transform: tr(x0 + (g.x - x0) * 0.2, y0 + (g.y - y0) * 0.15, ' rotateY(180deg)'), opacity: 1, offset: 0.15 },
+          { transform: tr(g.x, g.y, ' rotateY(540deg) scale(.9)'), opacity: 1, offset: 0.94 },
+          { transform: tr(g.x, g.y, ' scale(.3)'), opacity: 0 }
+        ], { duration: dur, delay: i * gap, easing: 'cubic-bezier(.55,0,1,.6)', fill: 'forwards' }).onfinish = function () { c.remove(); };
+      })(i);
+    }
+    return dur;
+  }
+  // 光芒掃過整條進度條
+  function shine(g, diff) {
+    var bar = $('fill').parentNode, s = document.createElement('div');
+    s.className = 'shine'; bar.appendChild(s);
+    s.animate([{ left: '-28%' }, { left: '100%' }], { duration: 900, easing: 'ease-in-out', fill: 'forwards' }).onfinish = function () { s.remove(); };
+    $('fill').classList.remove('flash'); void bar.offsetWidth; $('fill').classList.add('flash');
+    showAmt(g, diff);
+  }
+  // 播放加錢動畫，回傳「幾毫秒後撞上」（撞上那一刻進度條才往前長）
+  function playFx(diff, oldPct, look) {
+    var fx = FX.indexOf(look.fx) >= 0 ? look.fx : 'popR';
+    if (fx === 'none' || !diff) return 0;
+    if (diff < 0 || fx === 'popR' || fx === 'popL' || !Element.prototype.animate) { popup(diff, fx === 'popL'); return 0; }
+    var g = impact(oldPct);
+    if (fx === 'shine') { shine(g, diff); return 0; }
+    var t = fx === 'coin' ? coins(g) : flyer(fx, g);
+    setTimeout(function () { hit(impact(oldPct), diff); }, t);
+    return t;
   }
   // 後台預覽時，還沒儲存的標題、目標、金額、樣式蓋在讀到的資料上
   function view(d) {
@@ -202,14 +321,25 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     applyLook(d.look || {}, d.title);
     $('ttl').textContent = d.title || '';
     $('tgt').textContent = money(d.target);
-    var pct = d.target > 0 ? d.current / d.target * 100 : 0, pctTxt = Math.floor(Math.max(0, pct)) + '%';
+    var pct = d.target > 0 ? d.current / d.target * 100 : 0;
+    if (S.shown === null) { applyBar(pct); $('cur').textContent = money(d.current); }
+    else if (d.current !== S.shown && S.quiet) { clearTimeout(S.applyT); S.holdUntil = 0; applyBar(pct); $('cur').textContent = money(d.current); }
+    else if (d.current !== S.shown) {
+      // 有新金額：先播動畫，撞上那一刻進度條才往前長、數字才開始跑
+      var from = S.shown, to = d.current, oldPct = d.target > 0 ? from / d.target * 100 : 0;
+      var delay = playFx(to - from, oldPct, d.look || {});
+      S.holdUntil = Date.now() + delay;
+      clearTimeout(S.applyT);
+      S.applyT = setTimeout(function () { applyBar(pct); countTo(from, to); }, delay);
+    } else if (Date.now() >= (S.holdUntil || 0)) applyBar(pct);
+    S.shown = d.current;
+    $('panel').classList.add('ready');
+  }
+  function applyBar(pct) {
+    var pctTxt = Math.floor(Math.max(0, pct)) + '%';
     $('fill').style.width = Math.max(0, Math.min(100, pct)) + '%';
     $('pct').textContent = pctTxt; $('pct2').textContent = pctTxt;
     $('panel').classList.toggle('full', pct >= 100);
-    if (S.shown === null) $('cur').textContent = money(d.current);
-    else if (d.current !== S.shown) { countTo(S.shown, d.current); popup(d.current - S.shown); }
-    S.shown = d.current;
-    $('panel').classList.add('ready');
   }
   function onData(d) {
     if (!d || typeof d.current !== 'number') throw new Error('資料格式不對');
@@ -245,14 +375,15 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     S.override = { look: m.look, title: m.title, target: m.target, current: m.current };
     if (m.state) S.d = m.state;
     if (!S.d) S.d = { title: '', target: 10000, current: 0, look: {} };
-    render(S.d);
-    if (m.pop) popup(m.pop);
+    S.quiet = true; render(S.d); S.quiet = false;   // 後台改設定（例如打「現在金額」）不播加錢動畫
+    // 「預覽動畫」：只播動畫，不改金額
+    if (m.pop) { var v = view(S.d); playFx(m.pop, v.target > 0 ? v.current / v.target * 100 : 0, v.look || {}); }
   });
 
   if (demo) {
     var g = function (k, def) { var m = q.match(new RegExp('[?&#]' + k + '=([%\\w]+)')); return m ? decodeURIComponent(m[1]) : def; };
     var d0 = { title: '宣宣的斗內目標', target: 10000, current: 3200,
-      look: { style: g('style', 'card'), scheme: g('scheme', 'violet'), c1: g('c1', '#6e4dff'), c2: g('c2', '#ff8fd0'), tc: g('tc', ''), size: Number(g('size', 100)), showAmt: true, showPct: true, stripes: !/[?&#]nostripe/.test(q) } };
+      look: { style: g('style', 'card'), scheme: g('scheme', 'violet'), c1: g('c1', '#6e4dff'), c2: g('c2', '#ff8fd0'), tc: g('tc', ''), size: Number(g('size', 100)), showAmt: true, showPct: true, stripes: !/[?&#]nostripe/.test(q), fx: g('fx', 'popR') } };
     if (/[?&#]full/.test(q)) d0.current = 10350;
     onData(d0);
     if (!/[?&#]still/.test(q)) setTimeout(function () { var d1 = JSON.parse(JSON.stringify(d0)); d1.current += 500; onData(d1); }, 1200);
