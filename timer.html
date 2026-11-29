@@ -4,59 +4,149 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>加時倒數</title>
+<title>宣宣加班中｜加時倒數</title>
 <!--
   OBS 用的加時倒數畫面（背景透明）。
   時間、樣式都在管理後台「加時倒數」分頁設定；這頁每 3 秒向 Google 網站讀一次狀態，自己在本機每秒倒數。
-  網址參數：?preview＝棋盤格底（預覽用）　?demo＝不連網站的示範
+  兩種樣式：宣宣風格（卡片＋會動的表情貼圖，預設）／純文字。
+  網址參數：?preview＝棋盤格底（預覽用）　?demo＝不連網站的示範（&plain＝純文字示範）
 -->
 <style>
 html,body{margin:0;height:100%;background:transparent;overflow:hidden}
 body{display:grid;place-items:center;-webkit-font-smoothing:antialiased}
 body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24px 24px}
-.box{--sz:100px;--c:#fff;--w:700;--dw:.62em;--cw:.3em;--bg:#000;--f:'Outfit';
-  position:relative;display:inline-flex;flex-direction:column;align-items:center;line-height:1;font-size:var(--sz);color:var(--c);
-  font-family:var(--f),'Noto Sans TC','Microsoft JhengHei',sans-serif;padding:.12em .32em .16em;border-radius:.2em;opacity:0;transition:opacity .4s}
+.box{--sz:100px;--c:#fff;--w:700;--dw:.62em;--cw:.3em;--bg:#000;--f:'Outfit';--a3t:rgba(255,155,214,.26);--a2t:rgba(169,139,255,.38);--tileb:#d6c8ff;--digb:#cbb9ff;
+  --a1:#f1eaff;--a2:#a98bff;--a3:#ff9bd6;--glow:rgba(139,108,255,.6);--deep:rgba(34,24,62,.93);--deep2:rgba(14,10,26,.95);
+  position:relative;line-height:1;font-size:var(--sz);opacity:0;transition:opacity .4s}
 .box.ready{opacity:1}
-.box.bg{background:var(--bg)}
-.lbl{font-size:.3em;font-weight:var(--w);letter-spacing:.1em;margin-bottom:.14em;white-space:nowrap}
-.lbl:empty{display:none}
-.t{display:flex;white-space:nowrap;font-weight:var(--w)}
+.t{display:flex;white-space:nowrap}
 .t span{display:inline-block;text-align:center;width:var(--dw)}
 .t span.c{width:var(--cw);position:relative;top:-.05em}
-.sh .t,.sh .lbl,.sh .add{text-shadow:0 .03em 0 #000,.03em 0 0 #000,-.03em 0 0 #000,0 -.03em 0 #000,.022em .022em 0 #000,-.022em .022em 0 #000,.022em -.022em 0 #000,-.022em -.022em 0 #000,0 .06em .16em rgba(0,0,0,.55)}
-.bump .t{animation:bump .7s cubic-bezier(.2,1.6,.4,1)}
-@keyframes bump{35%{transform:scale(1.07)}}
-.adds{position:absolute;left:0;right:0;top:100%;display:flex;flex-direction:column;align-items:center;gap:.04em;pointer-events:none}
-.add{font-size:.36em;font-weight:var(--w);white-space:nowrap;animation:pop 3.4s ease forwards}
-.add small{font-size:.6em;margin-left:.45em;opacity:.9}
-.add.neg{color:#ff8a98}
-@keyframes pop{0%{opacity:0;transform:translateY(.5em) scale(.7)}12%{opacity:1;transform:translateY(0) scale(1.12)}22%{transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:translateY(-.4em)}}
+.adds{position:absolute;display:flex;flex-direction:column;gap:.05em;pointer-events:none;z-index:3}
 .err{position:fixed;left:8px;bottom:6px;font:12px/1.4 system-ui,'Microsoft JhengHei',sans-serif;color:#ffb3bd;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;display:none}
 .pv .err.on{display:block}
+.tile,.tag,.spark,.pill{display:none}
+
+/* ---------- 純文字 ---------- */
+.th-plain .box{display:inline-flex;flex-direction:column;align-items:center;color:var(--c);font-family:var(--f),'Noto Sans TC','Microsoft JhengHei',sans-serif;padding:.12em .32em .16em;border-radius:.2em}
+.th-plain .box.bg{background:var(--bg)}
+.th-plain .main{display:flex;flex-direction:column;align-items:center}
+.th-plain .lbl{font-size:.3em;font-weight:var(--w);letter-spacing:.1em;margin-bottom:.14em;white-space:nowrap}
+.th-plain .lbl:empty{display:none}
+.th-plain .t{font-weight:var(--w)}
+.th-plain .sh .t,.th-plain .sh .lbl,.th-plain .sh .add{text-shadow:0 .03em 0 #000,.03em 0 0 #000,-.03em 0 0 #000,0 -.03em 0 #000,.022em .022em 0 #000,-.022em .022em 0 #000,.022em -.022em 0 #000,-.022em -.022em 0 #000,0 .06em .16em rgba(0,0,0,.55)}
+.th-plain .bump .t{animation:bump .7s cubic-bezier(.2,1.6,.4,1)}
+.th-plain .adds{left:0;right:0;top:100%;align-items:center}
+.th-plain .add{font-size:.36em;font-weight:var(--w);white-space:nowrap;animation:pop 3.6s ease forwards}
+.th-plain .add small{font-size:.6em;margin-left:.45em;opacity:.9}
+.th-plain .add.neg{color:#ff8a98}
+
+/* ---------- 宣宣風格 ---------- */
+.th-hsuan .box{display:flex;align-items:center;gap:.22em;padding:.17em .34em .17em .17em;border-radius:.34em;color:#fff;
+  border:.03em solid transparent;
+  background:
+    radial-gradient(55% 140% at 100% 0%,var(--a3t),transparent 62%) padding-box,
+    radial-gradient(60% 150% at 62% 115%,var(--a2t),transparent 66%) padding-box,
+    linear-gradient(150deg,var(--deep),var(--deep2)) padding-box,
+    linear-gradient(115deg,var(--a1),var(--a2) 48%,var(--a3)) border-box;
+  box-shadow:0 .14em .42em -.12em rgba(0,0,0,.7),0 0 .55em -.12em var(--glow)}
+/* 星空小點 */
+.th-hsuan .box::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.75;
+  background:
+    radial-gradient(circle at 38% 22%,#fff 0 .012em,transparent .02em),radial-gradient(circle at 57% 80%,#fff 0 .01em,transparent .018em),
+    radial-gradient(circle at 74% 30%,#fff 0 .014em,transparent .022em),radial-gradient(circle at 88% 74%,#fff 0 .01em,transparent .018em),
+    radial-gradient(circle at 47% 58%,#fff 0 .008em,transparent .016em),radial-gradient(circle at 95% 46%,#fff 0 .01em,transparent .018em),
+    radial-gradient(circle at 66% 12%,#fff 0 .008em,transparent .016em),radial-gradient(circle at 30% 86%,#fff 0 .008em,transparent .016em);
+  animation:twinkle 4.5s ease-in-out infinite}
+.th-hsuan .tile{display:block;position:relative;flex:none;width:1.62em;height:1.62em;border-radius:.3em;overflow:hidden;z-index:1;
+  background:linear-gradient(160deg,#fbf8ff,var(--tileb));
+  box-shadow:0 0 0 .03em rgba(255,255,255,.85),0 .06em .2em rgba(0,0,0,.45),0 0 .3em -.04em var(--glow)}
+.th-hsuan .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.th-hsuan .bump .tile{animation:hop .8s cubic-bezier(.2,1.6,.4,1)}
+.th-hsuan .main{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.th-hsuan .tag{display:flex;align-items:center;gap:.06em;font:700 .13em/1 'Outfit',sans-serif;letter-spacing:.32em;color:var(--a1);opacity:.9;margin:0 0 .3em .1em;white-space:nowrap}
+.th-hsuan .tag svg{width:1.15em;height:1.15em;fill:var(--a2)}
+.th-hsuan .pill{display:inline-block;margin-left:.6em;padding:.25em .7em .3em;border-radius:99em;letter-spacing:.12em;font:900 1em/1 'Zen Maru Gothic','Noto Sans TC',sans-serif;color:#fff;background:linear-gradient(110deg,var(--a2),var(--a3))}
+.th-hsuan .pill:empty{display:none}
+.th-hsuan .lbl{font:900 .3em/1.05 'Zen Maru Gothic','Noto Sans TC','Microsoft JhengHei',sans-serif;letter-spacing:.08em;white-space:nowrap;margin:0 0 .1em .03em;
+  text-shadow:0 .04em .12em rgba(0,0,0,.5)}
+.th-hsuan .lbl:empty{display:none}
+.th-hsuan .t{font-family:'Outfit',sans-serif;font-weight:800;filter:drop-shadow(0 .02em 0 rgba(28,16,56,.95)) drop-shadow(0 0 .09em var(--glow))}
+.th-hsuan .t span{background:linear-gradient(180deg,#fff 18%,var(--a1) 52%,var(--digb) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.th-hsuan.run .t span.c{animation:colon 1s ease-in-out infinite}
+.th-hsuan .bump .t{animation:bump .7s cubic-bezier(.2,1.6,.4,1)}
+.th-hsuan .spark{display:block;position:absolute;width:.16em;height:.16em;fill:#fff;filter:drop-shadow(0 0 .05em var(--a2));pointer-events:none;z-index:2;animation:spark 3.2s ease-in-out infinite}
+.th-hsuan .spark.s1{left:1.52em;top:-.06em}
+.th-hsuan .spark.s2{right:.16em;top:.12em;width:.11em;height:.11em;animation-delay:-1.1s}
+.th-hsuan .spark.s3{right:1.2em;bottom:-.05em;width:.13em;height:.13em;animation-delay:-2s}
+.th-hsuan .spark.s4{left:-.05em;bottom:.2em;width:.1em;height:.1em;animation-delay:-.6s}
+.th-hsuan .adds{right:.2em;top:100%;margin-top:.1em;align-items:flex-end}
+.th-hsuan .add{display:flex;align-items:center;gap:.3em;padding:.16em .5em .18em .42em;border-radius:99em;white-space:nowrap;font-size:.27em;color:#fff;
+  background:linear-gradient(110deg,var(--a2),var(--a3));box-shadow:0 .1em .4em -.1em rgba(0,0,0,.6),0 0 .6em -.1em var(--glow);animation:pop 3.8s ease forwards}
+.th-hsuan .add b{font:800 1.18em/1 'Outfit',sans-serif}
+.th-hsuan .add small{font:700 .78em/1.1 'Zen Maru Gothic','Noto Sans TC','Microsoft JhengHei',sans-serif;opacity:.95}
+.th-hsuan .add svg{width:.9em;height:.9em;fill:#fff}
+.th-hsuan .add.neg{background:linear-gradient(110deg,#6f5a8f,#9a7fb8)}
+
+@keyframes bump{35%{transform:scale(1.07)}}
+@keyframes hop{30%{transform:translateY(-.1em) rotate(-5deg)}60%{transform:translateY(0) rotate(3deg)}}
+@keyframes pop{0%{opacity:0;transform:translateY(.5em) scale(.7)}12%{opacity:1;transform:translateY(0) scale(1.1)}22%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-.4em)}}
+@keyframes colon{50%{opacity:.35}}
+@keyframes twinkle{50%{opacity:.35}}
+@keyframes spark{0%,100%{opacity:.25;transform:scale(.6) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(45deg)}}
+@media (prefers-reduced-motion:reduce){.th-hsuan .box::before,.th-hsuan .spark,.th-hsuan.run .t span.c{animation:none}}
 </style>
 </head>
-<body>
-<div class="box" id="box"><div class="lbl" id="lbl"></div><div class="t" id="t"></div><div class="adds" id="adds"></div></div>
+<body class="th-hsuan">
+<div class="box" id="box">
+  <div class="tile"><img id="emo" alt=""></div>
+  <div class="main">
+    <div class="tag"><svg viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>OVERTIME<span class="pill" id="pill"></span></div>
+    <div class="lbl" id="lbl"></div>
+    <div class="t" id="t"></div>
+  </div>
+  <svg class="spark s1" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
+  <svg class="spark s2" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
+  <svg class="spark s3" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
+  <svg class="spark s4" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
+  <div class="adds" id="adds"></div>
+</div>
 <div class="err" id="err"></div>
 <script>
 (function () {
   'use strict';
   var EXEC = 'https://script.google.com/macros/s/AKfycbxsgrmwFbjnMrSBcSoGjxdND-f4W24Af5B-_dtGYa8lCxeg_Olbc2vmhOImnhbGXcCzGQ/exec';
   var POLL_MS = 3000;
-  // Google 字型：有粗體的才要求 700，只有一種粗細的不能要求（會整個載入失敗）
+  // 純文字樣式可選的 Google 字型：有粗體的才要求 700，只有一種粗細的不能要求（會整個載入失敗）
   var FONTS = { 'Outfit': 1, 'Handlee': 0, 'Orbitron': 1, 'Bungee': 0, 'Fredoka': 1, 'Russo One': 0, 'Press Start 2P': 0, 'Chakra Petch': 1, 'Zen Maru Gothic': 1, 'Noto Sans TC': 1 };
+  var EMOTES = ['hello', 'peek', 'think', 'fight', 'nope', 'clap', 'fight2', 'hood', 'shine', 'come', 'pout', 'sushi'];
+  // 宣宣風格：表情貼圖跟著狀態換（倒數中用後台選的那張）
+  var STATE_EMO = { idle: 'hello', paused: 'sushi', ended: 'nope', add: 'shine', minus: 'pout' };
+  var PILL = { idle: '準備中', paused: '休息中', ended: '下班囉' };
+  var SCHEMES = {
+    violet: ['#f1eaff', '#a98bff', '#ff9bd6', 'rgba(139,108,255,.6)', 'rgba(34,24,62,.93)'],
+    pink: ['#ffe9f6', '#ff8fd0', '#b28cff', 'rgba(255,120,200,.55)', 'rgba(54,22,52,.93)'],
+    blue: ['#e8f3ff', '#7cb8ff', '#b39bff', 'rgba(90,160,255,.55)', 'rgba(20,30,62,.93)'],
+    honey: ['#fff5dc', '#f5c04a', '#ff9bd6', 'rgba(245,190,80,.5)', 'rgba(50,34,22,.93)'],
+    mint: ['#e4fff5', '#5fe0b0', '#7cb8ff', 'rgba(80,220,170,.5)', 'rgba(16,42,44,.93)'],
+    night: ['#e6e1ff', '#6e4dff', '#7cc8ff', 'rgba(110,77,255,.65)', 'rgba(18,14,40,.95)']
+  };
+  var STAR = '<svg viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>';
   var q = location.search + location.hash;
   var preview = /[?&#]preview/.test(q), demo = /[?&#]demo/.test(q);
   var $ = function (id) { return document.getElementById(id); };
-  var S = { st: null, off: null, look: null, override: null, seenAt: 0, txt: '', fails: 0, jsonp: false, n: 0, fontsAsked: {} };
+  var S = { st: null, off: null, look: null, override: null, seenAt: 0, txt: '', fails: 0, jsonp: false, n: 0, fontsAsked: {}, theme: 'hsuan', emoKey: '', hold: null, imgs: {} };
   if (preview) document.body.classList.add('pv');
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function hms(sec) { return pad(Math.floor(sec / 3600)) + ':' + pad(Math.floor(sec % 3600 / 60)) + ':' + pad(sec % 60); }
   function short(sec) { sec = Math.abs(sec); var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return h ? h + ':' + pad(m) + ':' + pad(s) : m + ':' + pad(s); }
+  function rgb(h) { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
+  function rgba(h, a) { return 'rgba(' + rgb(h).join(',') + ',' + a + ')'; }
+  function mix(h1, h2, w) { var a = rgb(h1), b = rgb(h2); return 'rgb(' + a.map(function (v, i) { return Math.round(v * w + b[i] * (1 - w)); }).join(',') + ')'; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  /* ---------- 字型與樣式 ---------- */
+  /* ---------- 字型 ---------- */
   // 回傳「樣式表載入完」的 Promise：樣式表還沒到之前 document.fonts.load 會直接結束，量到的是內建字型的寬度
   function askFont(href) {
     if (!S.fontsAsked[href]) {
@@ -67,13 +157,6 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
       });
     }
     return S.fontsAsked[href];
-  }
-  function loadFonts(look) {
-    var f = look.font in FONTS ? look.font : 'Outfit';
-    S.fontCss = askFont('https://fonts.googleapis.com/css2?family=' + f.replace(/ /g, '+') + (FONTS[f] ? ':wght@400;700' : '') + '&display=swap');
-    // 上方小字有中文時，只下載用到的字
-    if (look.label && /[^\x00-\x7f]/.test(look.label)) askFont('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap&text=' + encodeURIComponent(look.label + '加時倒數'));
-    return f;
   }
   function measure(font, weight) {
     // 每個數字給一樣的寬度 → 倒數時整串不會左右抖
@@ -86,18 +169,42 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     S.txt = ''; render();
     $('box').classList.add('ready');
   }
+
+  /* ---------- 樣式 ---------- */
   function applyLook(look) {
     if (!look) return;
     var key = JSON.stringify(look);
     if (key === S.lookKey) return; S.lookKey = key;
-    var f = loadFonts(look), weight = look.bold ? 700 : 400, box = $('box');
-    box.style.setProperty('--f', '"' + f + '"');
+    var box = $('box');
+    S.theme = look.theme === 'plain' ? 'plain' : 'hsuan';
+    document.body.className = 'th-' + S.theme + (preview ? ' pv' : '');
     box.style.setProperty('--sz', (Number(look.size) || 100) + 'px');
-    box.style.setProperty('--c', look.color || '#fff');
-    box.style.setProperty('--w', weight);
-    box.style.setProperty('--bg', look.bg || '#000');
-    box.classList.toggle('bg', !!look.bgOn);
-    box.classList.toggle('sh', !!look.shadow);
+    var f, weight, cjk = (look.label || '') + '準備中休息中下班囉加班中宣宣訂閱送份小奇點手動';
+    if (S.theme === 'hsuan') {
+      f = 'Outfit'; weight = 800;
+      var sc = SCHEMES[look.scheme] || SCHEMES.violet;
+      ['--a1', '--a2', '--a3', '--glow', '--deep'].forEach(function (k, i) { box.style.setProperty(k, sc[i]); });
+      // 半透明、混色的版本先在這裡算好（舊版 OBS 內建瀏覽器不支援 CSS 的混色語法）
+      box.style.setProperty('--a3t', rgba(sc[2], 0.26));
+      box.style.setProperty('--a2t', rgba(sc[1], 0.38));
+      box.style.setProperty('--tileb', mix(sc[1], '#efe8ff', 0.45));
+      box.style.setProperty('--digb', mix(sc[1], '#ffffff', 0.7));
+      S.fontCss = askFont('https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&display=swap');
+      // 中文圓體只下載會用到的字（標題、狀態、加時泡泡裡的名字會用系統字補）
+      askFont('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&display=swap&text=' + encodeURIComponent(cjk));
+      preloadEmotes(look.emote);
+      S.emoKey = ''; updateEmote();
+    } else {
+      f = look.font in FONTS ? look.font : 'Outfit'; weight = look.bold ? 700 : 400;
+      box.style.setProperty('--f', '"' + f + '"');
+      box.style.setProperty('--c', look.color || '#fff');
+      box.style.setProperty('--w', weight);
+      box.style.setProperty('--bg', look.bg || '#000');
+      box.classList.toggle('bg', !!look.bgOn);
+      box.classList.toggle('sh', !!look.shadow);
+      S.fontCss = askFont('https://fonts.googleapis.com/css2?family=' + f.replace(/ /g, '+') + (FONTS[f] ? ':wght@400;700' : '') + '&display=swap');
+      if (look.label && /[^\x00-\x7f]/.test(look.label)) askFont('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap&text=' + encodeURIComponent(cjk));
+    }
     $('lbl').textContent = look.label || '';
     S.cur = { f: f, w: weight };
     var done = function () { if (S.cur.f === f && S.cur.w === weight) measure(f, weight); };
@@ -108,6 +215,29 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     } else done();
   }
 
+  /* ---------- 表情貼圖 ---------- */
+  function emoUrl(k) { return 'emotes/' + k + '.webp'; }
+  function preloadEmotes(main) {
+    [main, STATE_EMO.idle, STATE_EMO.paused, STATE_EMO.ended, STATE_EMO.add, STATE_EMO.minus].forEach(function (k) {
+      if (!k || S.imgs[k] || EMOTES.indexOf(k) < 0) return;
+      var im = new Image(); im.src = emoUrl(k); S.imgs[k] = im;
+    });
+  }
+  function statusNow() {
+    var st = S.st; if (!st) return 'idle';
+    if (st.status === 'running' && st.endAt <= Date.now() + (S.off || 0)) return 'ended';
+    return st.status;
+  }
+  function updateEmote() {
+    if (S.theme !== 'hsuan') return;
+    var look = S.override || S.look || {}, status = statusNow();
+    var k = S.hold && Date.now() < S.hold.until ? S.hold.k : status === 'running' ? (EMOTES.indexOf(look.emote) >= 0 ? look.emote : 'fight') : (STATE_EMO[status] || 'hello');
+    if (k !== S.emoKey) { S.emoKey = k; $('emo').src = emoUrl(k); }
+    var pill = PILL[status] || '';
+    if ($('pill').textContent !== pill) $('pill').textContent = pill;
+    $('box').parentNode.classList.toggle('run', status === 'running');
+  }
+
   /* ---------- 畫面 ---------- */
   function remainSec() {
     var st = S.st; if (!st) return null;
@@ -116,19 +246,35 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     return Math.ceil(ms / 1000);
   }
   function render() {
+    updateEmote();
     var sec = remainSec(); if (sec === null) return;
     var txt = hms(sec); if (txt === S.txt) return; S.txt = txt;
     $('t').innerHTML = txt.split('').map(function (ch) { return '<span' + (ch === ':' ? ' class="c"' : '') + '>' + ch + '</span>'; }).join('');
   }
+  function kindText(r) {
+    var k = r.kind || '';
+    if (k === '手動' || !k) return '';
+    return k;
+  }
   function popup(r) {
     var look = S.override || S.look || {};
-    if (!look.showAdd || !r.sec) return;
+    if (look.showAdd === false || !r.sec) return;
     var el = document.createElement('div');
     el.className = 'add' + (r.sec < 0 ? ' neg' : '');
-    el.textContent = (r.sec > 0 ? '+' : '−') + short(r.sec);
-    if (r.name && r.name !== '手動') { var s = document.createElement('small'); s.textContent = r.name; el.appendChild(s); }
+    var amount = (r.sec > 0 ? '+' : '−') + short(r.sec);
+    var who = r.name && r.name !== '手動' ? r.name : '';
+    var kind = kindText(r);
+    if (S.theme === 'hsuan') {
+      el.innerHTML = STAR + '<b>' + amount + '</b>' + (who || kind ? '<small>' + esc(who) + (who && kind ? ' ・ ' : '') + esc(kind) + '</small>' : '');
+      S.hold = { k: r.sec > 0 ? STATE_EMO.add : STATE_EMO.minus, until: Date.now() + 3800 };
+      updateEmote();
+    } else {
+      el.textContent = amount;
+      if (who || kind) { var s = document.createElement('small'); s.textContent = who + (who && kind ? ' ・ ' : '') + kind; el.appendChild(s); }
+    }
     $('adds').appendChild(el);
-    setTimeout(function () { el.remove(); }, 3500);
+    while ($('adds').children.length > 3) $('adds').firstChild.remove();
+    setTimeout(function () { el.remove(); }, 3900);
     var box = $('box'); box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump');
   }
   function onData(d, t0, t1) {
@@ -182,12 +328,13 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () { if (S.cur) measure(S.cur.f, S.cur.w); });
   setInterval(render, 200);
   if (demo) {
-    var now = Date.now();
+    var now = Date.now(), plain = /[?&#]plain/.test(q);
     S.off = 0;
-    S.st = { status: 'running', endAt: now + (8 * 3600 - 7) * 1000, remain: 0, recent: [] };
-    S.override = { font: 'Outfit', size: 100, bold: true, color: '#ffffff', shadow: true, bgOn: false, bg: '#000000', label: /[?&#]label/.test(q) ? '加班時間' : '', showAdd: true };
+    S.st = { status: /[?&#]paused/.test(q) ? 'paused' : /[?&#]ended/.test(q) ? 'ended' : 'running', endAt: now + (8 * 3600 - 7) * 1000, remain: /[?&#]ended/.test(q) ? 0 : 5 * 3600 * 1000 + 42 * 60000 + 9000, recent: [] };
+    var sm = q.match(/[?&#]scheme=(\w+)/);
+    S.override = { theme: plain ? 'plain' : 'hsuan', scheme: sm ? sm[1] : 'violet', emote: 'fight', font: 'Outfit', size: 100, bold: true, color: '#ffffff', shadow: true, bgOn: false, bg: '#000000', label: plain ? '' : '宣宣加班中', showAdd: true };
     applyLook(S.override);
-    setTimeout(function () { S.st.endAt += 1200000; popup({ sec: 1200, name: '夜貓子阿凱' }); }, 1800);
+    if (/[?&#]pop/.test(q)) setTimeout(function () { if (S.st.status === 'running') S.st.endAt += 900000; popup({ sec: 900, name: '夜貓子阿凱', kind: '訂閱' }); }, 1500);
     render();
   } else poll();
 })();
