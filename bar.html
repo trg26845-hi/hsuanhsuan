@@ -115,6 +115,7 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     if (o.look) v.look = o.look;
     if (o.title !== undefined) v.title = o.title;
     if (o.target) v.target = o.target;
+    if (typeof o.current === 'number') v.current = o.current;
     return v;
   }
   function render(d) {
@@ -163,7 +164,7 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
   /* ---------- 後台預覽：改設定時立刻套用 ---------- */
   window.addEventListener('message', function (e) {
     var m = e.data; if (!m || m.type !== 'barPreview') return;
-    S.override = { look: m.look, title: m.title, target: m.target };
+    S.override = { look: m.look, title: m.title, target: m.target, current: m.current };
     if (m.state) S.d = m.state;
     if (!S.d) S.d = { title: '', target: 10000, current: 0, look: {} };
     render(S.d);
