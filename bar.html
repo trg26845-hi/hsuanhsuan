@@ -26,16 +26,13 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
 .full .done{display:inline-block;animation:pulse 1.6s ease-in-out infinite}
 .num{margin-left:auto;flex:none;font:800 1.2em/1 'Outfit','Noto Sans TC',sans-serif;white-space:nowrap}
 .num small{font-size:.75em;font-weight:600;opacity:.72}
-.pct2{display:none;margin-left:.4em;font-size:.75em;opacity:.85}
 .bar{position:relative;height:1.35em;border-radius:99em;background:rgba(255,255,255,.12);overflow:hidden}
 .fill{position:absolute;inset:0 auto 0 0;width:0;border-radius:99em;background:linear-gradient(90deg,var(--f1),var(--f2),var(--f3));box-shadow:0 0 1em var(--glow);transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
 /* 斜條紋：固定大小的方格花紋，一格接一格無縫拼接；動畫剛好移動一格，最左邊才不會出現斷層 */
 .fill::after{content:"";position:absolute;inset:0;border-radius:inherit;background-image:linear-gradient(135deg,rgba(255,255,255,.2) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.2) 50%,rgba(255,255,255,.2) 75%,transparent 75%,transparent);background-size:1.4em 1.4em;animation:stripe 1s linear infinite}
 .no-stripe .fill::after{display:none}
-.pct{position:absolute;inset:0;display:grid;place-items:center;font:800 .78em/1 'Outfit',sans-serif;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.85)}
-/* 開關一定要贏過各樣式的 display 設定（膠囊、極簡細條、淺色條會把百分比改放在金額旁邊），所以加重權重 */
-.panel.no-pct .pct,.panel.no-pct .pct2,.panel.no-amt .num .amt{display:none!important}
-.panel.no-amt.no-pct .num{display:none!important}
+/* 百分比已整個拿掉（2026-11-30 使用者要求）；關掉金額時整個金額區塊都不顯示 */
+.panel.no-amt .num{display:none!important}
 .adds{position:absolute;right:.9em;bottom:100%;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:.2em;pointer-events:none}
 .add{padding:.2em .65em .25em;border-radius:99em;font:800 .95em/1 'Outfit','Noto Sans TC',sans-serif;color:#fff;background:linear-gradient(110deg,var(--f2),var(--f3));box-shadow:0 0 1em -.2em var(--glow);animation:pop 3.4s ease forwards}
 .add.neg{background:#6f5a8f}
@@ -65,16 +62,12 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
 .st-slim .ttl,.st-slim .num{text-shadow:0 .06em 0 #000,.06em 0 0 #000,-.06em 0 0 #000,0 -.06em 0 #000,0 .12em .4em rgba(0,0,0,.6)}
 .st-slim .bar{height:.6em;background:rgba(0,0,0,.38);box-shadow:0 0 0 1px rgba(255,255,255,.2) inset}
 .st-slim .fill::after{background-size:.9em .9em;animation-name:stripe2}
-.st-slim .pct{display:none}
-.st-slim .pct2{display:inline}
 
 /* ---------- 4 膠囊（字寫在進度條裡） ---------- */
 .st-pill .bar{height:2.3em;background:rgba(17,13,28,.8);box-shadow:0 0 0 .08em rgba(255,255,255,.2) inset,0 .5em 1.2em -.5em rgba(0,0,0,.7)}
 .st-pill .row{position:absolute;left:0;right:0;top:0;height:2.3em;margin:0;padding:0 1em;align-items:center}
 .st-pill .ttl,.st-pill .num{text-shadow:0 .06em .3em rgba(0,0,0,.7)}
 .st-pill .ttl{font-size:1em}.st-pill .num{font-size:1.05em}
-.st-pill .pct{display:none}
-.st-pill .pct2{display:inline}
 
 /* ---------- 5 淺色條（字在進度條裡面，淺底深字） ---------- */
 .st-flat .bar{height:1.75em;border-radius:.4em;background:rgba(241,238,248,.95);box-shadow:0 .3em .9em -.4em rgba(0,0,0,.55)}
@@ -83,8 +76,6 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
 .st-flat .ttl,.st-flat .num{text-shadow:none}
 .st-flat .ttl{font-size:.95em}.st-flat .num{font-size:.95em}
 .st-flat .num small{opacity:.8}
-.st-flat .pct{display:none}
-.st-flat .pct2{display:inline}
 
 /* ---------- 6 霓虹 ---------- */
 .st-neon{padding:.3em .2em .45em}
@@ -123,9 +114,9 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
 <div class="panel st-card" id="panel">
   <div class="row">
     <div class="ttl"><svg viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg><span id="ttl"></span><span class="done">達成！</span></div>
-    <div class="num"><span class="amt"><span id="cur">$0</span> <small>/ <span id="tgt">$0</span></small></span><span class="pct2" id="pct2"></span></div>
+    <div class="num"><span class="amt"><span id="cur">$0</span> <small>/ <span id="tgt">$0</span></small></span></div>
   </div>
-  <div class="bar"><div class="fill" id="fill"></div><div class="pct" id="pct">0%</div></div>
+  <div class="bar"><div class="fill" id="fill"></div></div>
   <svg class="spark s1" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
   <svg class="spark s2" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
   <div class="adds" id="adds"></div>
@@ -178,7 +169,6 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     p.style.setProperty('--f1t', rgba(c[0], 0.35)); p.style.setProperty('--f3t', rgba(c[2], 0.24));
     p.style.setProperty('--tc', hex(look.tc, AUTO_TC[style] || '#f7f3ff'));
     p.classList.toggle('no-amt', look.showAmt === false);
-    p.classList.toggle('no-pct', look.showPct === false);
     p.classList.toggle('no-stripe', look.stripes === false);
     askFont('https://fonts.googleapis.com/css2?family=Outfit:wght@600;800&display=swap');
     var txt = encodeURIComponent((title || '') + '達成！');
@@ -337,9 +327,7 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     $('panel').classList.add('ready');
   }
   function applyBar(pct) {
-    var pctTxt = Math.floor(Math.max(0, pct)) + '%';
     $('fill').style.width = Math.max(0, Math.min(100, pct)) + '%';
-    $('pct').textContent = pctTxt; $('pct2').textContent = pctTxt;
     $('panel').classList.toggle('full', pct >= 100);
   }
   function onData(d) {
@@ -384,7 +372,7 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
   if (demo) {
     var g = function (k, def) { var m = q.match(new RegExp('[?&#]' + k + '=([%\\w]+)')); return m ? decodeURIComponent(m[1]) : def; };
     var d0 = { title: '宣宣的斗內目標', target: 10000, current: 3200,
-      look: { style: g('style', 'card'), scheme: g('scheme', 'violet'), c1: g('c1', '#6e4dff'), c2: g('c2', '#ff8fd0'), tc: g('tc', ''), size: Number(g('size', 100)), showAmt: !/[?&#]noamt/.test(q), showPct: !/[?&#]nopct/.test(q), stripes: !/[?&#]nostripe/.test(q), fx: g('fx', 'popR') } };
+      look: { style: g('style', 'card'), scheme: g('scheme', 'violet'), c1: g('c1', '#6e4dff'), c2: g('c2', '#ff8fd0'), tc: g('tc', ''), size: Number(g('size', 100)), showAmt: !/[?&#]noamt/.test(q), stripes: !/[?&#]nostripe/.test(q), fx: g('fx', 'popR') } };
     if (/[?&#]full/.test(q)) d0.current = 10350;
     onData(d0);
     if (!/[?&#]still/.test(q)) setTimeout(function () { var d1 = JSON.parse(JSON.stringify(d0)); d1.current += 500; onData(d1); }, 1200);
