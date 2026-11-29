@@ -7,49 +7,110 @@
 <title>宣宣的斗內條</title>
 <!--
   OBS 用的斗內條（目標進度條，背景透明）。
-  目標、標題、要算哪些（現金／小奇點／訂閱）、手動加的現金都在管理後台「斗內條」分頁設定；
+  目標、標題、要算哪些（現金／小奇點／訂閱）、手動加的現金、樣式顏色大小都在管理後台「斗內條」分頁設定；
   這頁每 4 秒向 Google 網站讀一次（?api=bar）。
-  網址參數：?preview＝棋盤格底（預覽用）　?demo＝不連網站的示範
+  樣式：card 卡片／hsuan 星空卡片／slim 極簡細條／pill 膠囊（深色，字在條裡）／flat 淺色條（字在條裡）／neon 霓虹
+  網址參數：?preview＝棋盤格底（預覽用）　?demo＝不連網站的示範（&style=slim&scheme=pink&full&still）
 -->
 <style>
 html,body{margin:0;height:100%;background:transparent;overflow:hidden}
 body{display:flex;flex-direction:column;justify-content:flex-end;padding:0 10px 10px;box-sizing:border-box;-webkit-font-smoothing:antialiased}
 body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24px 24px}
-.panel{--s:1;--f1:#6e4dff;--f2:#a46bff;--f3:#ff8fd0;--glow:rgba(164,107,255,.7);
-  position:relative;font-size:calc(20px * var(--s));padding:.7em .85em .8em;border-radius:1em;color:#f7f3ff;
-  background:rgba(17,13,28,.8);border:1px solid rgba(205,190,255,.26);box-shadow:0 .9em 2em -.9em rgba(0,0,0,.7);
-  opacity:0;transition:opacity .4s}
+.panel{--s:1;--f1:#6e4dff;--f2:#a46bff;--f3:#ff8fd0;--glow:rgba(164,107,255,.7);--f1t:rgba(110,77,255,.35);--f3t:rgba(255,143,208,.24);--tc:#f7f3ff;
+  position:relative;font-size:calc(20px * var(--s));color:var(--tc);opacity:0;transition:opacity .4s}
 .panel.ready{opacity:1}
-.row{display:flex;align-items:baseline;gap:.6em;margin-bottom:.5em}
+.row{position:relative;z-index:2;display:flex;align-items:baseline;gap:.6em;margin-bottom:.5em}
 .ttl{display:flex;align-items:center;gap:.35em;min-width:0;font:900 1.1em/1.2 'Zen Maru Gothic','Noto Sans TC','Microsoft JhengHei',sans-serif;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 .1em .4em rgba(0,0,0,.5)}
 .ttl svg{flex:none;width:.85em;height:.85em;fill:var(--f3);filter:drop-shadow(0 0 .2em var(--glow))}
 .done{display:none;flex:none;padding:.18em .6em .22em;border-radius:99em;font-size:.62em;letter-spacing:.1em;background:linear-gradient(110deg,var(--f2),var(--f3));color:#fff}
 .full .done{display:inline-block;animation:pulse 1.6s ease-in-out infinite}
 .num{margin-left:auto;flex:none;font:800 1.2em/1 'Outfit','Noto Sans TC',sans-serif;white-space:nowrap}
-.num small{font-size:.75em;font-weight:600;color:rgba(234,226,255,.7)}
+.num small{font-size:.75em;font-weight:600;opacity:.72}
+.pct2{display:none;margin-left:.4em;font-size:.75em;opacity:.85}
 .bar{position:relative;height:1.35em;border-radius:99em;background:rgba(255,255,255,.12);overflow:hidden}
 .fill{position:absolute;inset:0 auto 0 0;width:0;border-radius:99em;background:linear-gradient(90deg,var(--f1),var(--f2),var(--f3));box-shadow:0 0 1em var(--glow);transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
-.fill::after{content:"";position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(120deg,rgba(255,255,255,.2) 0 .6em,transparent .6em 1.2em);animation:stripe 1s linear infinite}
-.pct{position:absolute;inset:0;display:grid;place-items:center;font:800 .78em/1 'Outfit',sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.85)}
-.no-pct .pct,.no-amt .num{display:none}
-.adds{position:absolute;right:.9em;bottom:100%;display:flex;flex-direction:column;align-items:flex-end;gap:.2em;pointer-events:none}
+/* 斜條紋：固定大小的方格花紋，一格接一格無縫拼接；動畫剛好移動一格，最左邊才不會出現斷層 */
+.fill::after{content:"";position:absolute;inset:0;border-radius:inherit;background-image:linear-gradient(135deg,rgba(255,255,255,.2) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.2) 50%,rgba(255,255,255,.2) 75%,transparent 75%,transparent);background-size:1.4em 1.4em;animation:stripe 1s linear infinite}
+.no-stripe .fill::after{display:none}
+.pct{position:absolute;inset:0;display:grid;place-items:center;font:800 .78em/1 'Outfit',sans-serif;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.85)}
+.no-pct .pct,.no-pct .pct2,.no-amt .num .amt{display:none}
+.no-amt.no-pct .num{display:none}
+.adds{position:absolute;right:.9em;bottom:100%;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:.2em;pointer-events:none}
 .add{padding:.2em .65em .25em;border-radius:99em;font:800 .95em/1 'Outfit','Noto Sans TC',sans-serif;color:#fff;background:linear-gradient(110deg,var(--f2),var(--f3));box-shadow:0 0 1em -.2em var(--glow);animation:pop 3.4s ease forwards}
 .add.neg{background:#6f5a8f}
-@keyframes stripe{to{background-position:1.38em 0}}
+.spark{display:none;position:absolute;z-index:2;width:.7em;height:.7em;fill:#fff;filter:drop-shadow(0 0 .2em var(--f2));pointer-events:none;animation:spark 3.2s ease-in-out infinite}
+
+/* ---------- 1 卡片 ---------- */
+.st-card{padding:.7em .85em .8em;border-radius:1em;background:rgba(17,13,28,.8);border:1px solid rgba(205,190,255,.26);box-shadow:0 .9em 2em -.9em rgba(0,0,0,.7)}
+
+/* ---------- 2 星空卡片（跟加時倒數同一套） ---------- */
+.st-hsuan{padding:.75em .95em .85em;border-radius:1.1em;border:.12em solid transparent;
+  background:
+    radial-gradient(50% 150% at 100% 0%,var(--f3t),transparent 60%) padding-box,
+    radial-gradient(60% 170% at 40% 125%,var(--f1t),transparent 65%) padding-box,
+    linear-gradient(150deg,rgba(34,24,62,.93),rgba(14,10,26,.95)) padding-box,
+    linear-gradient(115deg,#f1eaff,var(--f2) 48%,var(--f3)) border-box;
+  box-shadow:0 .6em 1.6em -.6em rgba(0,0,0,.7),0 0 1.6em -.4em var(--glow)}
+.st-hsuan::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.7;
+  background:radial-gradient(circle at 30% 20%,#fff 0 .06em,transparent .1em),radial-gradient(circle at 55% 75%,#fff 0 .05em,transparent .09em),radial-gradient(circle at 72% 25%,#fff 0 .07em,transparent .11em),radial-gradient(circle at 88% 70%,#fff 0 .05em,transparent .09em),radial-gradient(circle at 44% 40%,#fff 0 .04em,transparent .08em),radial-gradient(circle at 15% 80%,#fff 0 .04em,transparent .08em);
+  animation:twinkle 4.5s ease-in-out infinite}
+.st-hsuan .spark{display:block}
+.st-hsuan .spark.s1{left:1.2em;top:-.35em}
+.st-hsuan .spark.s2{right:.5em;bottom:-.3em;width:.55em;height:.55em;animation-delay:-1.4s}
+
+/* ---------- 3 極簡細條 ---------- */
+.st-slim{padding:.2em .1em .3em}
+.st-slim .row{margin-bottom:.35em}
+.st-slim .ttl,.st-slim .num{text-shadow:0 .06em 0 #000,.06em 0 0 #000,-.06em 0 0 #000,0 -.06em 0 #000,0 .12em .4em rgba(0,0,0,.6)}
+.st-slim .bar{height:.6em;background:rgba(0,0,0,.38);box-shadow:0 0 0 1px rgba(255,255,255,.2) inset}
+.st-slim .fill::after{background-size:.9em .9em;animation-name:stripe2}
+.st-slim .pct{display:none}
+.st-slim .pct2{display:inline}
+
+/* ---------- 4 膠囊（字寫在進度條裡） ---------- */
+.st-pill .bar{height:2.3em;background:rgba(17,13,28,.8);box-shadow:0 0 0 .08em rgba(255,255,255,.2) inset,0 .5em 1.2em -.5em rgba(0,0,0,.7)}
+.st-pill .row{position:absolute;left:0;right:0;top:0;height:2.3em;margin:0;padding:0 1em;align-items:center}
+.st-pill .ttl,.st-pill .num{text-shadow:0 .06em .3em rgba(0,0,0,.7)}
+.st-pill .ttl{font-size:1em}.st-pill .num{font-size:1.05em}
+.st-pill .pct{display:none}
+.st-pill .pct2{display:inline}
+
+/* ---------- 5 淺色條（字在進度條裡面，淺底深字） ---------- */
+.st-flat .bar{height:1.75em;border-radius:.4em;background:rgba(241,238,248,.95);box-shadow:0 .3em .9em -.4em rgba(0,0,0,.55)}
+.st-flat .fill{border-radius:0;box-shadow:none;opacity:.8}
+.st-flat .row{position:absolute;left:0;right:0;top:0;height:1.75em;margin:0;padding:0 .7em;align-items:center}
+.st-flat .ttl,.st-flat .num{text-shadow:none}
+.st-flat .ttl{font-size:.95em}.st-flat .num{font-size:.95em}
+.st-flat .num small{opacity:.8}
+.st-flat .pct{display:none}
+.st-flat .pct2{display:inline}
+
+/* ---------- 6 霓虹 ---------- */
+.st-neon{padding:.3em .2em .45em}
+.st-neon .ttl,.st-neon .num{text-shadow:0 0 .25em var(--glow),0 0 .7em var(--glow)}
+.st-neon .bar{height:1.25em;background:rgba(10,6,20,.55);border:.1em solid var(--f3);box-shadow:0 0 .6em var(--glow),inset 0 0 .5em var(--glow)}
+.st-neon .fill{box-shadow:0 0 1.2em var(--glow),0 0 .3em var(--f3)}
+
+@keyframes stripe{from{background-position:0 0}to{background-position:1.4em 0}}
+@keyframes stripe2{from{background-position:0 0}to{background-position:.9em 0}}
 @keyframes pop{0%{opacity:0;transform:translateY(.6em) scale(.7)}12%{opacity:1;transform:translateY(-.2em) scale(1.08)}22%{transform:translateY(-.2em) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-1em)}}
 @keyframes pulse{50%{filter:brightness(1.25)}}
+@keyframes twinkle{50%{opacity:.3}}
+@keyframes spark{0%,100%{opacity:.25;transform:scale(.6) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(45deg)}}
 .err{position:fixed;left:8px;top:6px;font:12px/1.4 system-ui,'Microsoft JhengHei',sans-serif;color:#ffb3bd;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;display:none}
 .pv .err.on{display:block}
-@media (prefers-reduced-motion:reduce){.fill::after,.full .done{animation:none}}
+@media (prefers-reduced-motion:reduce){.fill::after,.full .done,.spark,.st-hsuan::before{animation:none}}
 </style>
 </head>
 <body>
-<div class="panel" id="panel">
+<div class="panel st-card" id="panel">
   <div class="row">
     <div class="ttl"><svg viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg><span id="ttl"></span><span class="done">達成！</span></div>
-    <div class="num"><span id="cur">$0</span> <small>/ <span id="tgt">$0</span></small></div>
+    <div class="num"><span class="amt"><span id="cur">$0</span> <small>/ <span id="tgt">$0</span></small></span><span class="pct2" id="pct2"></span></div>
   </div>
   <div class="bar"><div class="fill" id="fill"></div><div class="pct" id="pct">0%</div></div>
+  <svg class="spark s1" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
+  <svg class="spark s2" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
   <div class="adds" id="adds"></div>
 </div>
 <div class="err" id="err"></div>
@@ -58,13 +119,17 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
   'use strict';
   var EXEC = 'https://script.google.com/macros/s/AKfycbxsgrmwFbjnMrSBcSoGjxdND-f4W24Af5B-_dtGYa8lCxeg_Olbc2vmhOImnhbGXcCzGQ/exec';
   var POLL_MS = 4000;
+  var STYLES = ['card', 'hsuan', 'slim', 'pill', 'flat', 'neon'];
+  // 文字顏色沒有自訂時，淺色條用深色字、其他用白字
+  var AUTO_TC = { flat: '#2a2140' };
+  // 進度條漸層的三個顏色（深→淺）
   var SCHEMES = {
-    violet: ['#6e4dff', '#a46bff', '#ff8fd0', 'rgba(164,107,255,.7)'],
-    pink: ['#d63c9c', '#ff8fd0', '#ffc2e6', 'rgba(255,120,200,.6)'],
-    blue: ['#3d6bff', '#7cb8ff', '#b39bff', 'rgba(90,160,255,.6)'],
-    honey: ['#e89a1c', '#f5c04a', '#ffe08a', 'rgba(245,190,80,.55)'],
-    mint: ['#17a888', '#5fe0b0', '#a8f5da', 'rgba(80,220,170,.55)'],
-    night: ['#3b2a9e', '#6e4dff', '#7cc8ff', 'rgba(110,77,255,.7)']
+    violet: ['#6e4dff', '#a46bff', '#ff8fd0'],
+    pink: ['#d63c9c', '#ff8fd0', '#ffc2e6'],
+    blue: ['#3d6bff', '#7cb8ff', '#b39bff'],
+    honey: ['#e89a1c', '#f5c04a', '#ffe08a'],
+    mint: ['#17a888', '#5fe0b0', '#a8f5da'],
+    night: ['#3b2a9e', '#6e4dff', '#7cc8ff']
   };
   var q = location.search + location.hash;
   var preview = /[?&#]preview/.test(q), demo = /[?&#]demo/.test(q);
@@ -73,21 +138,35 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
   if (preview) document.body.classList.add('pv');
 
   function money(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+  function hex(h, def) { return /^#[0-9a-f]{6}$/i.test(h || '') ? h : def; }
+  function rgb(h) { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
+  function rgba(h, a) { return 'rgba(' + rgb(h).join(',') + ',' + a + ')'; }
+  function mix(h1, h2) { var a = rgb(h1), b = rgb(h2); return '#' + a.map(function (v, i) { return ('0' + Math.round((v + b[i]) / 2).toString(16)).slice(-2); }).join(''); }
   function askFont(href) { if (S.fonts[href]) return; S.fonts[href] = 1; var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); }
 
   function applyLook(look, title) {
     look = look || {};
     var key = JSON.stringify(look) + '|' + title;
     if (key === S.lookKey) return; S.lookKey = key;
-    var p = $('panel'), sc = SCHEMES[look.scheme] || SCHEMES.violet;
+    var p = $('panel');
+    var style = STYLES.indexOf(look.style) >= 0 ? look.style : 'card';
+    var c;
+    if (look.scheme === 'custom') { var c1 = hex(look.c1, '#6e4dff'), c2 = hex(look.c2, '#ff8fd0'); c = [c1, mix(c1, c2), c2]; }
+    else c = SCHEMES[look.scheme] || SCHEMES.violet;
+    STYLES.forEach(function (s) { p.classList.toggle('st-' + s, s === style); });
     p.style.setProperty('--s', ((Number(look.size) || 100) / 100).toFixed(2));
-    ['--f1', '--f2', '--f3', '--glow'].forEach(function (k, i) { p.style.setProperty(k, sc[i]); });
+    p.style.setProperty('--f1', c[0]); p.style.setProperty('--f2', c[1]); p.style.setProperty('--f3', c[2]);
+    p.style.setProperty('--glow', rgba(c[1], 0.7));
+    p.style.setProperty('--f1t', rgba(c[0], 0.35)); p.style.setProperty('--f3t', rgba(c[2], 0.24));
+    p.style.setProperty('--tc', hex(look.tc, AUTO_TC[style] || '#f7f3ff'));
     p.classList.toggle('no-amt', look.showAmt === false);
     p.classList.toggle('no-pct', look.showPct === false);
+    p.classList.toggle('no-stripe', look.stripes === false);
     askFont('https://fonts.googleapis.com/css2?family=Outfit:wght@600;800&display=swap');
-    askFont('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@900&display=swap&text=' + encodeURIComponent((title || '') + '達成！'));
+    var txt = encodeURIComponent((title || '') + '達成！');
+    askFont('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@900&display=swap&text=' + txt);
     // 圓體是日文字型，沒有的繁體字（例如「內」）用粗體思源黑體補，粗細才一致
-    askFont('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@900&display=swap&text=' + encodeURIComponent((title || '') + '達成！'));
+    askFont('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@900&display=swap&text=' + txt);
   }
 
   // 金額從舊的數字跑到新的數字
@@ -108,7 +187,7 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     while ($('adds').children.length > 3) $('adds').firstChild.remove();
     setTimeout(function () { el.remove(); }, 3500);
   }
-  // 後台預覽時，還沒儲存的標題、目標、樣式蓋在讀到的資料上
+  // 後台預覽時，還沒儲存的標題、目標、金額、樣式蓋在讀到的資料上
   function view(d) {
     var o = S.override; if (!o) return d;
     var v = JSON.parse(JSON.stringify(d));
@@ -120,13 +199,12 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
   }
   function render(d) {
     d = view(d);
-    var look = d.look || {};
-    applyLook(look, d.title);
+    applyLook(d.look || {}, d.title);
     $('ttl').textContent = d.title || '';
     $('tgt').textContent = money(d.target);
-    var pct = d.target > 0 ? d.current / d.target * 100 : 0;
+    var pct = d.target > 0 ? d.current / d.target * 100 : 0, pctTxt = Math.floor(Math.max(0, pct)) + '%';
     $('fill').style.width = Math.max(0, Math.min(100, pct)) + '%';
-    $('pct').textContent = Math.floor(Math.max(0, pct)) + '%';
+    $('pct').textContent = pctTxt; $('pct2').textContent = pctTxt;
     $('panel').classList.toggle('full', pct >= 100);
     if (S.shown === null) $('cur').textContent = money(d.current);
     else if (d.current !== S.shown) { countTo(S.shown, d.current); popup(d.current - S.shown); }
@@ -172,10 +250,12 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
   });
 
   if (demo) {
-    var d0 = { title: '宣宣的斗內目標', target: 10000, current: 3200, look: { scheme: (q.match(/[?&#]scheme=(\w+)/) || [])[1] || 'violet', size: 100, showAmt: true, showPct: true } };
+    var g = function (k, def) { var m = q.match(new RegExp('[?&#]' + k + '=([%\\w]+)')); return m ? decodeURIComponent(m[1]) : def; };
+    var d0 = { title: '宣宣的斗內目標', target: 10000, current: 3200,
+      look: { style: g('style', 'card'), scheme: g('scheme', 'violet'), c1: g('c1', '#6e4dff'), c2: g('c2', '#ff8fd0'), tc: g('tc', ''), size: Number(g('size', 100)), showAmt: true, showPct: true, stripes: !/[?&#]nostripe/.test(q) } };
     if (/[?&#]full/.test(q)) d0.current = 10350;
     onData(d0);
-    setTimeout(function () { var d1 = JSON.parse(JSON.stringify(d0)); d1.current += 500; onData(d1); }, 1200);
+    if (!/[?&#]still/.test(q)) setTimeout(function () { var d1 = JSON.parse(JSON.stringify(d0)); d1.current += 500; onData(d1); }, 1200);
   } else poll();
 })();
 </script>
