@@ -57,13 +57,20 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
   function short(sec) { sec = Math.abs(sec); var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return h ? h + ':' + pad(m) + ':' + pad(s) : m + ':' + pad(s); }
 
   /* ---------- 字型與樣式 ---------- */
+  // 回傳「樣式表載入完」的 Promise：樣式表還沒到之前 document.fonts.load 會直接結束，量到的是內建字型的寬度
   function askFont(href) {
-    if (S.fontsAsked[href]) return; S.fontsAsked[href] = 1;
-    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l);
+    if (!S.fontsAsked[href]) {
+      S.fontsAsked[href] = new Promise(function (resolve) {
+        var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href;
+        l.onload = l.onerror = function () { resolve(); };
+        document.head.appendChild(l);
+      });
+    }
+    return S.fontsAsked[href];
   }
   function loadFonts(look) {
     var f = look.font in FONTS ? look.font : 'Outfit';
-    askFont('https://fonts.googleapis.com/css2?family=' + f.replace(/ /g, '+') + (FONTS[f] ? ':wght@400;700' : '') + '&display=swap');
+    S.fontCss = askFont('https://fonts.googleapis.com/css2?family=' + f.replace(/ /g, '+') + (FONTS[f] ? ':wght@400;700' : '') + '&display=swap');
     // 上方小字有中文時，只下載用到的字
     if (look.label && /[^\x00-\x7f]/.test(look.label)) askFont('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap&text=' + encodeURIComponent(look.label + '加時倒數'));
     return f;
@@ -92,10 +99,12 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     box.classList.toggle('bg', !!look.bgOn);
     box.classList.toggle('sh', !!look.shadow);
     $('lbl').textContent = look.label || '';
-    var done = function () { measure(f, weight); };
+    S.cur = { f: f, w: weight };
+    var done = function () { if (S.cur.f === f && S.cur.w === weight) measure(f, weight); };
     if (document.fonts && document.fonts.load) {
-      var t = setTimeout(done, 2500);
-      document.fonts.load(weight + ' 100px "' + f + '"', '0123456789:').then(function () { clearTimeout(t); done(); }, function () { clearTimeout(t); done(); });
+      var t = setTimeout(done, 4000);   // 網路很慢時先用預設寬度顯示，字型到了會再量一次
+      S.fontCss.then(function () { return document.fonts.load(weight + ' 100px "' + f + '"', '0123456789:'); })
+        .then(function () { clearTimeout(t); done(); }, function () { clearTimeout(t); done(); });
     } else done();
   }
 
@@ -169,6 +178,8 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     if (m.pop) popup(m.pop);
   });
 
+  // 任何字型晚一步下載完成 → 重新量數字寬度
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () { if (S.cur) measure(S.cur.f, S.cur.w); });
   setInterval(render, 200);
   if (demo) {
     var now = Date.now();
