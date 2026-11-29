@@ -33,8 +33,9 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
 .fill::after{content:"";position:absolute;inset:0;border-radius:inherit;background-image:linear-gradient(135deg,rgba(255,255,255,.2) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.2) 50%,rgba(255,255,255,.2) 75%,transparent 75%,transparent);background-size:1.4em 1.4em;animation:stripe 1s linear infinite}
 .no-stripe .fill::after{display:none}
 .pct{position:absolute;inset:0;display:grid;place-items:center;font:800 .78em/1 'Outfit',sans-serif;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.85)}
-.no-pct .pct,.no-pct .pct2,.no-amt .num .amt{display:none}
-.no-amt.no-pct .num{display:none}
+/* 開關一定要贏過各樣式的 display 設定（膠囊、極簡細條、淺色條會把百分比改放在金額旁邊），所以加重權重 */
+.panel.no-pct .pct,.panel.no-pct .pct2,.panel.no-amt .num .amt{display:none!important}
+.panel.no-amt.no-pct .num{display:none!important}
 .adds{position:absolute;right:.9em;bottom:100%;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:.2em;pointer-events:none}
 .add{padding:.2em .65em .25em;border-radius:99em;font:800 .95em/1 'Outfit','Noto Sans TC',sans-serif;color:#fff;background:linear-gradient(110deg,var(--f2),var(--f3));box-shadow:0 0 1em -.2em var(--glow);animation:pop 3.4s ease forwards}
 .add.neg{background:#6f5a8f}
@@ -383,7 +384,7 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
   if (demo) {
     var g = function (k, def) { var m = q.match(new RegExp('[?&#]' + k + '=([%\\w]+)')); return m ? decodeURIComponent(m[1]) : def; };
     var d0 = { title: '宣宣的斗內目標', target: 10000, current: 3200,
-      look: { style: g('style', 'card'), scheme: g('scheme', 'violet'), c1: g('c1', '#6e4dff'), c2: g('c2', '#ff8fd0'), tc: g('tc', ''), size: Number(g('size', 100)), showAmt: true, showPct: true, stripes: !/[?&#]nostripe/.test(q), fx: g('fx', 'popR') } };
+      look: { style: g('style', 'card'), scheme: g('scheme', 'violet'), c1: g('c1', '#6e4dff'), c2: g('c2', '#ff8fd0'), tc: g('tc', ''), size: Number(g('size', 100)), showAmt: !/[?&#]noamt/.test(q), showPct: !/[?&#]nopct/.test(q), stripes: !/[?&#]nostripe/.test(q), fx: g('fx', 'popR') } };
     if (/[?&#]full/.test(q)) d0.current = 10350;
     onData(d0);
     if (!/[?&#]still/.test(q)) setTimeout(function () { var d1 = JSON.parse(JSON.stringify(d0)); d1.current += 500; onData(d1); }, 1200);
