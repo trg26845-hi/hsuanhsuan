@@ -23,6 +23,30 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
 .t span{display:inline-block;text-align:center;width:var(--dw)}
 .t span.c{width:var(--cw);position:relative;top:-.05em}
 .adds{position:absolute;display:flex;flex-direction:column;gap:.05em;pointer-events:none;z-index:3}
+/* 揪團公告：跟倒數同款的星空卡片蓋在倒數上 6.5 秒 */
+.raid{position:absolute;inset:-.03em;z-index:6;display:none;align-items:center;justify-content:center;border-radius:.34em;border:.03em solid transparent;overflow:hidden;
+  background:
+    radial-gradient(55% 140% at 100% 0%,var(--a3t),transparent 62%) padding-box,
+    radial-gradient(60% 150% at 30% 115%,var(--a2t),transparent 66%) padding-box,
+    linear-gradient(150deg,var(--deep),var(--deep2)) padding-box,
+    linear-gradient(115deg,var(--a1),var(--a2) 48%,var(--a3)) border-box;
+  box-shadow:0 .14em .42em -.12em rgba(0,0,0,.7),0 0 .7em -.1em var(--glow)}
+.th-plain .raid{border-radius:.25em}
+.raid.on{display:flex;animation:raidIn .75s cubic-bezier(.2,1.5,.4,1) both}
+.raid.off{display:flex;animation:raidOut .5s ease-in both}
+.raid-in{display:flex;align-items:center;gap:.22em;padding:0 .3em;max-width:100%}
+.raid-ic{flex:none;width:.78em;height:.78em;filter:drop-shadow(0 0 .12em var(--glow));animation:raidBob 1.2s ease-in-out infinite}
+.raid-tx{min-width:0}
+.raid .r1{display:block;font:900 .4em/1.15 'Zen Maru Gothic','Noto Sans TC','Microsoft JhengHei',sans-serif;letter-spacing:.08em;white-space:nowrap;
+  background:linear-gradient(90deg,#fff 10%,var(--a1) 45%,var(--a3));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 .03em .08em rgba(0,0,0,.5))}
+.raid .r2{display:block;margin-top:.12em;font:700 .23em/1.3 'Zen Maru Gothic','Noto Sans TC','Microsoft JhengHei',sans-serif;color:#f1eaff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 .05em .15em rgba(0,0,0,.5)}
+.raid .r2 b{font-family:'Outfit','Zen Maru Gothic','Noto Sans TC',sans-serif;font-weight:800;color:var(--a3)}
+.raid::after{content:"";position:absolute;top:0;bottom:0;width:30%;left:-30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.22),transparent);animation:raidShine 2.2s ease-in-out .4s infinite}
+@keyframes raidIn{0%{opacity:0;transform:translateY(-.25em) scale(.85)}100%{opacity:1;transform:none}}
+@keyframes raidOut{to{opacity:0;transform:scale(.92)}}
+@keyframes raidBob{50%{transform:translateY(-.06em) rotate(-6deg)}}
+@keyframes raidShine{to{left:110%}}
+
 /* 加時動畫：很多可愛數字／圖案從左上、右上飛進倒數 */
 .flyl{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
 .fly{position:absolute;left:0;top:0;line-height:1;white-space:nowrap;will-change:transform,opacity}
@@ -127,6 +151,10 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
   <svg class="spark s3" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
   <svg class="spark s4" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
   <div class="adds" id="adds"></div>
+  <div class="raid" id="raid"><div class="raid-in">
+    <svg class="raid-ic" viewBox="0 0 24 24"><defs><linearGradient id="gRaid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#ffb8e3"/><stop offset="1" stop-color="#b39bff"/></linearGradient></defs><g fill="url(#gRaid)" stroke="#fff" stroke-width=".8"><circle cx="8.2" cy="8.4" r="3.3"/><path d="M2.2 20.2c0-3.9 2.6-6.4 6-6.4s6 2.5 6 6.4z"/><circle cx="16.6" cy="7.2" r="2.8"/><path d="M13 18.2c.5-3.1 2.1-5.1 3.9-5.1 2.7 0 5 2.2 5 5.1z"/></g><path fill="#ffe38a" d="M20 1.5c.3 1.6.9 2.2 2.5 2.5-1.6.3-2.2.9-2.5 2.5-.3-1.6-.9-2.2-2.5-2.5 1.6-.3 2.2-.9 2.5-2.5z"/></svg>
+    <div class="raid-tx"><b class="r1">揪團來囉！</b><span class="r2" id="raidTxt"></span></div>
+  </div></div>
 </div>
 <div class="flyl" id="flyl"></div>
 <div class="err" id="err"></div>
@@ -329,6 +357,20 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     }
     setTimeout(bump, spread + 1300);
   }
+  // 揪團公告：蓋在倒數上 6.5 秒，有開加時動畫就四周一起飛星星愛心數字
+  function showRaid(r) {
+    var look = S.override || S.look || {};
+    if (look.raidShow === false || !r) return;
+    askFont('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&display=swap&text=' + encodeURIComponent('揪團來囉！帶著位觀眾' + (r.name || '')));
+    askFont('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap&text=' + encodeURIComponent('揪團來囉！帶著位觀眾' + (r.name || '')));
+    var el = $('raid');
+    $('raidTxt').innerHTML = '<b>' + esc(r.name || '有人') + '</b> 帶著 <b>' + Number(r.n || 0).toLocaleString('en-US') + '</b> 位觀眾來玩';
+    el.className = 'raid'; void el.offsetWidth; el.className = 'raid on';
+    clearTimeout(S.raidT); clearTimeout(S.raidT2);
+    S.raidT = setTimeout(function () { el.className = 'raid off'; S.raidT2 = setTimeout(function () { el.className = 'raid'; }, 520); }, 6500);
+    if (look.addFly && look.addFly !== 'none') flyIn(600, { addFly: look.addFly, addKind: 'mix', addCount: Math.max(30, Number(look.addCount) || 20), size: look.size });
+    bump();
+  }
   function bump() { var box = $('box'); box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump'); }
   // 有人加時：可愛數字／圖案飛進來＋「+15:00 名字」泡泡
   function onAdd(r) {
@@ -359,7 +401,7 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
   }
 
   // 網站改版後自動換新：伺服器回報的頁面版本（pv）跟這頁不同 → 換個網址重新載入（避開 GitHub／OBS 快取），最多 1 分鐘試一次
-  var PAGE_VER = '19';
+  var PAGE_VER = '20';
   function checkVer(d) {
     if (!d || !d.pv || d.pv === PAGE_VER || !window.URL) return;
     try {
@@ -378,6 +420,7 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     S.look = d.look;
     applyLook(S.override || d.look);
     var recent = d.recent || [];
+    if (d.raid && d.raid.at > (S.raidSeen || 0)) { if (S.st) showRaid(d.raid); S.raidSeen = d.raid.at; }
     if (S.st) recent.forEach(function (r) { if (r.at > S.seenAt) onAdd(r); });
     recent.forEach(function (r) { S.seenAt = Math.max(S.seenAt, r.at); });
     if (!S.st) S.seenAt = Math.max(S.seenAt, d.now - 1000);
@@ -416,6 +459,7 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     if (m.look) { S.override = m.look; applyLook(m.look); }
     if (m.state) { S.st = m.state; S.off = 0; S.txt = ''; render(); }
     if (m.pop) onAdd(m.pop);
+    if (m.raid) showRaid(m.raid);
   });
 
   // 任何字型晚一步下載完成 → 重新量數字寬度
@@ -429,6 +473,7 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     S.override = { theme: plain ? 'plain' : 'hsuan', scheme: sm ? sm[1] : 'violet', emote: 'fight', showEmote: /[?&#]emo/.test(q), showTag: /[?&#]tag/.test(q), font: 'Outfit', size: 100, bold: true, color: '#ffffff', shadow: true, bgOn: false, bg: '#000000', label: /[?&#]label/.test(q) ? '宣宣加班中' : '', showAdd: true,
       addFly: (q.match(/[?&#]fly=(\w+)/) || [])[1] || 'none', addKind: (q.match(/[?&#]kind=(\w+)/) || [])[1] || 'digits', addCount: Number((q.match(/[?&#]count=(\d+)/) || [])[1] || 20), addPos: (q.match(/[?&#]apos=(\w+)/) || [])[1] || 'br' };
     applyLook(S.override);
+    if (/[?&#]raid/.test(q)) setTimeout(function () { showRaid({ name: '夜貓子阿凱', n: 42 }); }, 1200);
     if (/[?&#]pop/.test(q)) setTimeout(function () { if (S.st.status === 'running') S.st.endAt += 900000; onAdd({ sec: 900, name: '夜貓子阿凱', kind: '訂閱' }); }, 1500);
     render();
   } else poll();
