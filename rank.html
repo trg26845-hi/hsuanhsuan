@@ -6,20 +6,28 @@
 <meta name="robots" content="noindex">
 <title>宣宣的乾爹排行榜</title>
 <!--
-  OBS 用的乾爹排行榜（背景透明）。
-  標題、要排哪段時間（今天／本週／本月／累計／自訂起點）、顯示幾名、排版、樣式顏色大小都在管理後台「乾爹排行」分頁設定；
-  這頁每 8 秒向 Google 網站讀一次（?api=rank）。
-  排版：list 直排清單／line 橫排一行（跑馬燈）／cycle 一次一位輪流顯示
-  樣式：hsuan 星空卡片（宣宣風格）／card 深色卡片／clear 透明無底
-  網址參數：?preview＝棋盤格底（預覽用）　?demo＝不連網站的示範（&layout=line&style=card&scheme=pink&count=3）
+  OBS 用的乾爹排行榜（背景透明）。設定都在管理後台「乾爹排行」分頁；這頁每 8 秒向 Google 網站讀一次（?api=rank）。
+  排版：list 直排清單／line 橫排跑馬燈／roll 往上捲動（像片尾名單）／cycle 一次一位輪流
+  樣式：hsuan 星空卡片（宣宣風格）／card 深色卡片／clear 透明底／text 純文字（沒有外框和底色）
+  名次：badge 圓徽章／text 數字「1.」／none 不顯示
+  出場特效 fx：up 往上滑／fade 淡入／zoom 放大彈出／left 從右滑入／flip 翻轉／bounce 彈跳／blur 模糊變清楚／type 打字機
+  文字特效 tfx：none／glow 發光／shimmer 流光／wave 波浪跳動
+  另外可調：寬度、間距、背景濃淡、位置、斗內次數、追趕提示、榜一換人公告、出現方式（一直／定時／有斗內才出現）
+  網址參數：?preview＝棋盤格底（預覽用）　?demo＝不連網站的示範（&layout=roll&style=text&no=none&fx=zoom&tfx=wave&count=0&tip=both&cnt&noamt）
 -->
 <style>
 html,body{margin:0;height:100%;background:transparent;overflow:hidden}
-body{padding:10px;box-sizing:border-box;-webkit-font-smoothing:antialiased}
+body{padding:10px;box-sizing:border-box;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
+body.pos-tc,body.pos-bc{align-items:center}
+body.pos-tr,body.pos-br{align-items:flex-end}
+body.pos-bl,body.pos-bc,body.pos-br{justify-content:flex-end}
 body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24px 24px}
-.panel{--s:1;--f1:#6e4dff;--f2:#a46bff;--f3:#ff8fd0;--glow:rgba(164,107,255,.7);--f1t:rgba(110,77,255,.35);--f2t:rgba(164,107,255,.3);--f3t:rgba(255,143,208,.24);--tc:#f7f3ff;
-  position:relative;box-sizing:border-box;font-size:calc(20px * var(--s));color:var(--tc);opacity:0;transition:opacity .4s}
+.panel{--s:1;--w:1;--f1:#6e4dff;--f2:#a46bff;--f3:#ff8fd0;--glow:rgba(164,107,255,.7);--f1t:rgba(110,77,255,.35);--f2t:rgba(164,107,255,.3);--f3t:rgba(255,143,208,.24);--tc:#f7f3ff;
+  --bg1:rgba(34,24,62,.93);--bg2:rgba(14,10,26,.95);--bgc:rgba(17,13,28,.82);--t1:var(--f1t);--t3:var(--f3t);--hy:-.8em;
+  position:relative;flex:none;box-sizing:border-box;font-size:calc(20px * var(--s));color:var(--tc);opacity:0;transition:opacity .5s,transform .5s cubic-bezier(.2,.8,.2,1)}
 .panel.ready{opacity:1}
+.panel.ready.gone{opacity:0;transform:translateY(var(--hy)) scale(.96)}
+body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
 .zen{font-family:'Zen Maru Gothic','Noto Sans TC','Microsoft JhengHei',sans-serif;font-weight:900}
 .num{font-family:'Outfit','Noto Sans TC',sans-serif;font-weight:800}
 
@@ -27,6 +35,7 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
 .head{position:relative;z-index:2;display:flex;align-items:center;gap:.4em;min-width:0;font-size:1.05em;line-height:1.2;letter-spacing:.05em;white-space:nowrap}
 .head .t{overflow:hidden;text-overflow:ellipsis}
 .head svg{flex:none;width:1.15em;height:1.15em;filter:drop-shadow(0 0 .25em rgba(255,200,70,.7))}
+#body{position:relative;z-index:2;transition:filter .4s}
 
 /* 名次 */
 .rows{position:relative;z-index:2;list-style:none;margin:0;padding:0}
@@ -36,51 +45,132 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
 .no.g2{color:#3b4260;background:linear-gradient(145deg,#ffffff,#d3d9ee 55%,#9aa4c6);box-shadow:0 0 .5em rgba(200,210,255,.5),0 0 0 .07em #fff inset}
 .no.g3{color:#5b2a0f;background:linear-gradient(145deg,#ffe3cd,#f2a576 55%,#c56b3b);box-shadow:0 0 .5em rgba(240,160,110,.5),0 0 0 .07em #ffe9da inset}
 .no .cr{position:absolute;left:50%;top:-.78em;width:1.15em;height:1.15em;margin-left:-.575em;filter:drop-shadow(0 .05em .15em rgba(0,0,0,.4))}
+.no-t{flex:none;font-size:.85em;line-height:1;opacity:.95;color:var(--f3)}
+.no-t.g1{color:#ffd45c;text-shadow:0 0 .4em rgba(255,200,70,.6)}
+.no-t.g2{color:#e3e8ff}
+.no-t.g3{color:#ffb98c}
 .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.95em;line-height:1.3}
+.ch{display:inline-block;white-space:pre}
+.cnt{flex:none;font-size:.6em;line-height:1;padding:.28em .55em .3em;border-radius:99em;background:rgba(255,255,255,.12);box-shadow:0 0 0 .08em rgba(255,255,255,.14) inset;opacity:.9;white-space:nowrap}
+.cnt b{font-family:'Outfit',sans-serif;font-weight:800;margin-right:.1em}
 .v{flex:none;font-size:.88em;line-height:1;opacity:.95;white-space:nowrap}
-.no-amt .v{display:none}
 .empty{opacity:.75;font-size:.85em;padding:.3em .1em}
 
-/* ---------- 直排清單 ---------- */
-.lay-list{width:calc(15.5em);padding:.7em .8em .75em}
-.lay-list .head{margin-bottom:.5em;padding:0 .1em .45em;border-bottom:.06em solid rgba(255,255,255,.16)}
-.lay-list .rows{display:flex;flex-direction:column;gap:.3em}
-.lay-list .r{padding:.34em .55em .34em .4em;border-radius:.75em;background:rgba(255,255,255,.055)}
-.lay-list .r.p1{padding-top:.5em;padding-bottom:.5em;background:linear-gradient(100deg,var(--f2t),var(--f3t));box-shadow:0 0 0 .06em rgba(255,255,255,.28) inset,0 0 1.1em -.35em var(--glow)}
+/* 間距：緊湊／標準／寬鬆 */
+.gap-tight{--rg:.14em;--rp:.2em;--rp1:.34em;--lm:.6em;--sh:2.05em;--hm:.35em}
+.gap-loose{--rg:.5em;--rp:.5em;--rp1:.7em;--lm:1.8em;--sh:2.9em;--hm:.65em}
+
+/* ---------- 直排清單／往上捲動 ---------- */
+.lay-list,.lay-roll{width:calc(15.5em * var(--w));padding:.7em .8em .75em}
+.lay-list .head,.lay-roll .head{margin-bottom:var(--hm,.5em);padding:0 .1em .45em;border-bottom:.06em solid rgba(255,255,255,.16)}
+.lay-list .rows,.lay-roll .rows{display:flex;flex-direction:column;gap:var(--rg,.3em)}
+.lay-list .r,.lay-roll .r{padding:var(--rp,.34em) .55em var(--rp,.34em) .4em;border-radius:.75em;background:rgba(255,255,255,.055)}
+.lay-list .r.p1,.lay-roll .r.p1{background:linear-gradient(100deg,var(--f2t),var(--f3t));box-shadow:0 0 0 .06em rgba(255,255,255,.28) inset,0 0 1.1em -.35em var(--glow)}
+.lay-list .r.p1{padding-top:var(--rp1,.5em);padding-bottom:var(--rp1,.5em)}
 .lay-list .r.p1 .nm{font-size:1.05em}
 .lay-list .r.p1 .v{font-size:.95em}
+.lay-roll .box{position:relative;z-index:2;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent,#000 .7em,#000 calc(100% - .7em),transparent);mask-image:linear-gradient(180deg,transparent,#000 .7em,#000 calc(100% - .7em),transparent)}
+.lay-roll .box.still{-webkit-mask-image:none;mask-image:none}
+.lay-roll .rows.run{animation:rollY var(--dur,20s) linear infinite}
+@keyframes rollY{from{transform:translateY(0)}to{transform:translateY(calc(-1 * var(--mw,0px)))}}
 
-/* ---------- 橫排一行（跑馬燈） ---------- */
+/* ---------- 橫排跑馬燈 ---------- */
 .lay-line{display:flex;align-items:center;width:100%;height:2.3em;padding:0 .35em;border-radius:99em}
 .lay-line .head{flex:none;max-width:40%;height:1.75em;padding:0 .8em;border-radius:99em;font-size:.92em;color:#fff;background:linear-gradient(110deg,var(--f1),var(--f2) 55%,var(--f3));box-shadow:0 0 1em -.3em var(--glow)}
 .lay-line .head svg{width:1.05em;height:1.05em}
-.lay-line .box{position:relative;z-index:2;flex:1;min-width:0;height:100%;overflow:hidden;margin-left:.6em;-webkit-mask-image:linear-gradient(90deg,transparent,#000 1.2em,#000 calc(100% - 1.5em),transparent);mask-image:linear-gradient(90deg,transparent,#000 1.2em,#000 calc(100% - 1.5em),transparent)}
+.lay-line #body{flex:1;min-width:0;height:100%}
+.lay-line .box{position:relative;z-index:2;height:100%;overflow:hidden;margin-left:.6em;-webkit-mask-image:linear-gradient(90deg,transparent,#000 1.2em,#000 calc(100% - 1.5em),transparent);mask-image:linear-gradient(90deg,transparent,#000 1.2em,#000 calc(100% - 1.5em),transparent)}
 .lay-line .rows{display:flex;align-items:center;height:100%;width:max-content;padding-left:.6em}
 .lay-line .rows.run{animation:marquee var(--dur,20s) linear infinite}
-.lay-line .r{flex:none;gap:.4em;margin-right:1.1em}
-.lay-line .r .sep{width:.7em;height:.7em;margin-left:.7em;fill:var(--f3);filter:drop-shadow(0 0 .2em var(--glow))}
+.lay-line .r{flex:none;gap:.4em;margin-right:var(--lm,1.1em)}
+.lay-line .r .sep{width:.7em;height:.7em;margin-left:calc(var(--lm,1.1em) * .64);fill:var(--f3);filter:drop-shadow(0 0 .2em var(--glow))}
 .lay-line .no{width:1.45em;height:1.45em;font-size:.75em}
 .lay-line .no .cr{top:-.72em;width:1em;height:1em;margin-left:-.5em}
 .lay-line .nm{flex:none;max-width:9em}
-@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(calc(-1 * var(--mw,0px)))}}
 
 /* ---------- 一次一位輪流顯示 ---------- */
-.lay-cycle{width:17em;padding:.6em .8em .7em}
+.lay-cycle{width:calc(17em * var(--w));padding:.6em .8em .7em}
 .lay-cycle .head{font-size:.85em;margin-bottom:.45em;opacity:.95}
-.lay-cycle .stage{position:relative;z-index:2;height:2.4em;overflow:hidden}
+.lay-cycle .stage{position:relative;z-index:2;height:var(--sh,2.4em);overflow:hidden;perspective:20em}
 .lay-cycle .r{position:absolute;inset:0;padding:0 .5em 0 .45em;border-radius:.8em;background:linear-gradient(100deg,var(--f2t),var(--f3t));box-shadow:0 0 0 .06em rgba(255,255,255,.25) inset}
 .lay-cycle .nm{font-size:1.1em}
 .lay-cycle .v{font-size:1em}
 .lay-cycle .dots{position:relative;z-index:2;display:flex;justify-content:center;gap:.3em;margin-top:.4em}
+.lay-cycle .dots:empty{display:none}
 .lay-cycle .dots i{width:.32em;height:.32em;border-radius:50%;background:rgba(255,255,255,.3);transition:background .3s,transform .3s}
 .lay-cycle .dots i.on{background:var(--f3);transform:scale(1.3);box-shadow:0 0 .4em var(--glow)}
+
+/* ---------- 出場特效（輪流換人、出現時一個一個跑出來） ---------- */
+.r.ein,.r.cin{animation-duration:.65s;animation-fill-mode:both;animation-timing-function:cubic-bezier(.2,.8,.2,1);animation-delay:var(--d,0s)}
+.r.cout{animation-duration:.45s;animation-fill-mode:forwards;animation-timing-function:ease-in}
+.fx-up .r.ein,.fx-up .r.cin{animation-name:upIn}.fx-up .r.cout{animation-name:upOut}
+.fx-fade .r.ein,.fx-fade .r.cin{animation-name:fadeIn;animation-duration:.8s}.fx-fade .r.cout{animation-name:fadeOut}
+.fx-zoom .r.ein,.fx-zoom .r.cin{animation-name:zoomIn}.fx-zoom .r.cout{animation-name:zoomOut}
+.fx-left .r.ein,.fx-left .r.cin{animation-name:leftIn}.fx-left .r.cout{animation-name:leftOut}
+.fx-flip .r.ein,.fx-flip .r.cin{animation-name:flipIn;animation-duration:.75s}.fx-flip .r.cout{animation-name:flipOut}
+.fx-bounce .r.ein,.fx-bounce .r.cin{animation-name:bounceIn;animation-duration:.9s;animation-timing-function:linear}.fx-bounce .r.cout{animation-name:fadeOut}
+.fx-blur .r.ein,.fx-blur .r.cin{animation-name:blurIn;animation-duration:.8s}.fx-blur .r.cout{animation-name:blurOut}
+.fx-type .r.ein,.fx-type .r.cin{animation-name:none}.fx-type .r.cout{animation-name:fadeOut}
+.fx-type .r.ein .ch,.fx-type .r.cin .ch{animation:chIn .18s both;animation-delay:calc(var(--d,0s) + var(--i) * .08s)}
+.fx-type .r.ein .no,.fx-type .r.cin .no,.fx-type .r.ein .no-t,.fx-type .r.cin .no-t{animation:fadeIn .3s both;animation-delay:var(--d,0s)}
+.fx-type .r.ein .v,.fx-type .r.cin .v,.fx-type .r.ein .cnt,.fx-type .r.cin .cnt{animation:fadeIn .4s both;animation-delay:calc(var(--d,0s) + .45s)}
+@keyframes upIn{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:none}}
+@keyframes upOut{to{opacity:0;transform:translateY(-100%)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeOut{to{opacity:0}}
+@keyframes zoomIn{0%{opacity:0;transform:scale(.3)}60%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:none}}
+@keyframes zoomOut{to{opacity:0;transform:scale(1.25)}}
+@keyframes leftIn{from{opacity:0;transform:translateX(60%)}to{opacity:1;transform:none}}
+@keyframes leftOut{to{opacity:0;transform:translateX(-60%)}}
+@keyframes flipIn{from{opacity:0;transform:rotateX(-95deg)}to{opacity:1;transform:none}}
+@keyframes flipOut{to{opacity:0;transform:rotateX(95deg)}}
+@keyframes bounceIn{0%{opacity:0;transform:translateY(-110%)}40%{opacity:1;transform:translateY(0)}55%{transform:translateY(-22%)}70%{transform:translateY(0)}82%{transform:translateY(-7%)}100%{opacity:1;transform:none}}
+@keyframes blurIn{from{opacity:0;filter:blur(.45em);transform:scale(1.06)}to{opacity:1;filter:none;transform:none}}
+@keyframes blurOut{to{opacity:0;filter:blur(.45em)}}
+@keyframes chIn{from{opacity:0;transform:translateY(.25em)}to{opacity:1;transform:none}}
+
+/* ---------- 文字特效（名字一直有的動態） ---------- */
+.tfx-glow .nm{animation:glow 2.6s ease-in-out infinite}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 0 transparent)}50%{filter:drop-shadow(0 0 .18em var(--f3)) drop-shadow(0 0 .45em var(--glow))}}
+.tfx-shimmer .nm{background:linear-gradient(100deg,var(--tc) 0%,var(--tc) 38%,var(--f3) 48%,#fff 52%,var(--tc) 62%,var(--tc) 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none!important;animation:shimmer 3.2s linear infinite}
+.tfx-shimmer.st-clear .nm,.tfx-shimmer.st-text .nm{filter:drop-shadow(0 .05em .06em rgba(0,0,0,.95)) drop-shadow(0 0 .1em rgba(0,0,0,.8))}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:0 0}}
+.tfx-wave .nm{padding:.22em 0;margin:-.22em 0}
+.tfx-wave .ch{animation:wave 1.8s ease-in-out infinite;animation-delay:calc(var(--i) * .09s)}
+@keyframes wave{0%,55%,100%{transform:none}25%{transform:translateY(-.2em)}}
+
+/* ---------- 追趕提示（「第 2 名再 $551 就能搶下榜一」） ---------- */
+.tip{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:.35em;font-size:.72em;line-height:1.3;white-space:nowrap;transition:opacity .35s}
+.tip.none{display:none}
+.tip.fade{opacity:0}
+.tip svg{flex:none;width:.85em;height:.85em;fill:var(--f3);filter:drop-shadow(0 0 .2em var(--glow))}
+.tip b{font-family:'Outfit','Noto Sans TC',sans-serif;font-weight:800;font-size:1.15em;color:var(--f3);text-shadow:0 0 .5em var(--glow)}
+.lay-list .tip,.lay-roll .tip{margin-top:.55em;padding-top:.45em;border-top:.06em solid rgba(255,255,255,.12)}
+.lay-cycle .tip{margin-top:.4em}
+.lay-line .tip{flex:none;height:1.65em;margin:0 .15em 0 .4em;padding:0 .8em;border-radius:99em;background:rgba(255,255,255,.09);box-shadow:0 0 0 .07em rgba(255,255,255,.16) inset}
+
+/* ---------- 榜一換人公告 ---------- */
+.ban{position:absolute;z-index:6;left:50%;top:50%;display:flex;align-items:center;gap:.4em;max-width:calc(100% - .4em);box-sizing:border-box;padding:.42em 1em .42em .7em;border-radius:99em;white-space:nowrap;font-size:.95em;line-height:1.2;color:#fff;overflow:hidden;
+  background:linear-gradient(110deg,var(--f1),var(--f2) 55%,var(--f3));box-shadow:0 0 0 .08em rgba(255,255,255,.55) inset,0 .4em 1.4em -.3em rgba(0,0,0,.6),0 0 1.8em var(--glow);
+  opacity:0;transform:translate(-50%,-50%) scale(.4);pointer-events:none;text-shadow:0 .05em .2em rgba(60,0,60,.45)}
+.ban svg{flex:none;width:1.3em;height:1.3em;filter:drop-shadow(0 0 .3em rgba(255,210,80,.9))}
+.ban .bn{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ban .bt{flex:none}
+.ban::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);opacity:0}
+.ban.on{animation:ban 5.2s cubic-bezier(.2,.8,.2,1) forwards}
+.ban.on::after{animation:shine 1.4s .35s ease-in-out 2}
+.lay-line .ban{font-size:.82em}
+.panel.banning #body{filter:brightness(.5) saturate(.8)}
+@keyframes ban{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}8%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}14%{transform:translate(-50%,-50%) scale(1)}88%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.92)}}
+@keyframes shine{0%{left:-40%;opacity:1}100%{left:120%;opacity:1}}
 
 /* ---------- 樣式：星空卡片（跟加時倒數、斗內條同一套） ---------- */
 .st-hsuan{border-radius:1.1em;border:.12em solid transparent;
   background:
-    radial-gradient(50% 150% at 100% 0%,var(--f3t),transparent 60%) padding-box,
-    radial-gradient(60% 170% at 40% 125%,var(--f1t),transparent 65%) padding-box,
-    linear-gradient(150deg,rgba(34,24,62,.93),rgba(14,10,26,.95)) padding-box,
+    radial-gradient(50% 150% at 100% 0%,var(--t3),transparent 60%) padding-box,
+    radial-gradient(60% 170% at 40% 125%,var(--t1),transparent 65%) padding-box,
+    linear-gradient(150deg,var(--bg1),var(--bg2)) padding-box,
     linear-gradient(115deg,#f1eaff,var(--f2) 48%,var(--f3)) border-box;
   box-shadow:0 .6em 1.6em -.6em rgba(0,0,0,.7),0 0 1.6em -.4em var(--glow)}
 .st-hsuan::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.7;
@@ -94,15 +184,33 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
 .lay-line .spark.s1{left:auto;right:2.4em;top:-.3em}
 
 /* ---------- 樣式：深色卡片 ---------- */
-.st-card{border-radius:1em;background:rgba(17,13,28,.82);border:.05em solid rgba(205,190,255,.28);box-shadow:0 .9em 2em -.9em rgba(0,0,0,.7)}
+.st-card{border-radius:1em;background:var(--bgc);border:.05em solid rgba(205,190,255,.28);box-shadow:0 .9em 2em -.9em rgba(0,0,0,.7)}
 .lay-line.st-card{border-radius:99em}
+.panel.thin{box-shadow:none}
 
-/* ---------- 樣式：透明無底（字加描邊） ---------- */
+/* ---------- 樣式：透明底（每列淡淡的底，字加描邊） ---------- */
 .st-clear{background:none}
-.st-clear .head,.st-clear .nm,.st-clear .v,.st-clear .empty{text-shadow:0 .06em 0 #000,.06em 0 0 #000,-.06em 0 0 #000,0 -.06em 0 #000,0 .12em .4em rgba(0,0,0,.6)}
-.st-clear.lay-list .head{border-bottom-color:rgba(255,255,255,.35)}
-.st-clear.lay-list .r{background:rgba(0,0,0,.28)}
+.st-clear .head,.st-clear .nm,.st-clear .v,.st-clear .empty,.st-clear .tip,.st-clear .cnt,.st-clear .no-t{text-shadow:0 .06em 0 #000,.06em 0 0 #000,-.06em 0 0 #000,0 -.06em 0 #000,0 .12em .4em rgba(0,0,0,.6)}
+.st-clear.lay-list .head,.st-clear.lay-roll .head{border-bottom-color:rgba(255,255,255,.35)}
+.st-clear.lay-list .r,.st-clear.lay-roll .r{background:rgba(0,0,0,.28)}
 .lay-line.st-clear .head{text-shadow:none}
+
+/* ---------- 樣式：純文字（沒有外框、沒有底色，只有字） ---------- */
+.st-text{background:none}
+.st-text .head,.st-text .nm,.st-text .v,.st-text .empty,.st-text .tip,.st-text .cnt,.st-text .no-t{text-shadow:0 0 .12em #000,0 .05em .1em #000,0 0 .45em rgba(0,0,0,.55)}
+.st-text .head{border-bottom:none!important;padding-bottom:0!important}
+.st-text .r,.st-text .r.p1{background:none!important;box-shadow:none!important}
+.st-text.lay-list .r,.st-text.lay-roll .r{padding-left:.1em;padding-right:.1em}
+.st-text .cnt,.st-text.lay-line .tip{background:none;box-shadow:none}
+.st-text.lay-list .tip,.st-text.lay-roll .tip{border-top:none}
+.st-text.lay-line .head{background:none;box-shadow:none;padding:0;color:var(--tc)}
+.st-text.lay-line .box{margin-left:.3em}
+.st-text.lay-line .r .sep{display:none}
+.st-text.lay-line .r{margin-right:calc(var(--lm,1.1em) * 1.6)}
+.st-text.lay-cycle .r{justify-content:center}
+.st-text.lay-cycle .nm{flex:0 1 auto}
+.st-text .r.p1 .nm{color:#ffe3a0}
+.st-text.tfx-shimmer .r.p1 .nm{color:transparent}
 
 /* 名次變動 */
 .r.bump{animation:bump 1.6s ease}
@@ -114,13 +222,15 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
 
 .err{position:fixed;left:8px;bottom:6px;font:12px/1.4 system-ui,'Microsoft JhengHei',sans-serif;color:#ffb3bd;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;display:none}
 .pv .err.on{display:block}
-@media (prefers-reduced-motion:reduce){.st-hsuan::before,.spark,.lay-line .rows.run{animation:none}}
+@media (prefers-reduced-motion:reduce){.st-hsuan::before,.spark,.rows.run,.tfx-glow .nm,.tfx-shimmer .nm,.tfx-wave .ch{animation:none}}
 </style>
 </head>
 <body>
-<div class="panel st-hsuan lay-list" id="panel">
+<div class="panel st-hsuan lay-list fx-up" id="panel">
   <div class="head zen" id="head"><svg viewBox="0 0 24 24"><use href="#crown"/></svg><span class="t" id="ttl"></span></div>
   <div id="body"></div>
+  <div class="tip zen none" id="tip"></div>
+  <div class="ban zen" id="ban"><svg viewBox="0 0 24 24"><use href="#crown"/></svg><span class="bn" id="banName"></span><span class="bt">登上榜一！</span></div>
   <svg class="spark s1" viewBox="0 0 24 24"><use href="#spark"/></svg>
   <svg class="spark s2" viewBox="0 0 24 24"><use href="#spark"/></svg>
 </div>
@@ -136,8 +246,10 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
 (function () {
   'use strict';
   var EXEC = 'https://script.google.com/macros/s/AKfycbxsgrmwFbjnMrSBcSoGjxdND-f4W24Af5B-_dtGYa8lCxeg_Olbc2vmhOImnhbGXcCzGQ/exec';
-  var POLL_MS = 8000, CYCLE_MS = 4500;
-  var STYLES = ['hsuan', 'card', 'clear'], LAYOUTS = ['list', 'line', 'cycle'];
+  var POLL_MS = 8000, TIP_MS = 6000, BAN_MS = 5200;
+  var STYLES = ['hsuan', 'card', 'clear', 'text'], LAYOUTS = ['list', 'line', 'roll', 'cycle'], GAPS = ['tight', 'normal', 'loose'], POS = ['tl', 'tc', 'tr', 'bl', 'bc', 'br'];
+  var FXS = ['up', 'fade', 'zoom', 'left', 'flip', 'bounce', 'blur', 'type'], TFXS = ['none', 'glow', 'shimmer', 'wave'];
+  var SPEED_X = { slow: 30, normal: 55, fast: 95 }, SPEED_Y = { slow: 16, normal: 28, fast: 48 };   // 每秒移動幾 px（大小 100 時）
   // 漸層的三個顏色（深→淺），跟斗內條、加時倒數一樣
   var SCHEMES = {
     violet: ['#6e4dff', '#a46bff', '#ff8fd0'],
@@ -148,10 +260,12 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     night: ['#3b2a9e', '#6e4dff', '#7cc8ff']
   };
   var EMPTY = '等你來當第一位乾爹 ♡';
+  var FIXED = '第名再就能搶下榜一斗內擠進前現在登上排行榜次！';   // 提示、公告會用到的字（字型只下載用得到的字）
   var q = location.search + location.hash;
   var preview = /[?&#]preview/.test(q), demo = /[?&#]demo/.test(q);
   var $ = function (id) { return document.getElementById(id); };
-  var S = { d: null, override: null, lookKey: '', fontKey: '', fonts: {}, fails: 0, jsonp: false, n: 0, prev: null, cyc: 0, cycT: 0, layout: '' };
+  var S = { d: null, override: null, look: {}, lookKey: '', fontKey: '', fonts: {}, fails: 0, jsonp: false, n: 0, prev: null, cyc: 0, cycT: 0, layout: '',
+    key: null, top: null, from: undefined, noBan: false, forceUntil: 0, t0: Date.now(), tips: [], tipI: 0, tipKey: '', shown: false, vis: true };
   if (preview) document.body.classList.add('pv');
 
   function money(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
@@ -160,47 +274,76 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
   function rgb(h) { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
   function rgba(h, a) { return 'rgba(' + rgb(h).join(',') + ',' + a + ')'; }
   function mix(h1, h2) { var a = rgb(h1), b = rgb(h2); return '#' + a.map(function (v, i) { return ('0' + Math.round((v + b[i]) / 2).toString(16)).slice(-2); }).join(''); }
+  function num(v, min, max, def) { v = Number(v); if (!isFinite(v)) v = def; return Math.max(min, Math.min(max, v)); }
+  function pick(list, v, def) { return list.indexOf(v) >= 0 ? v : def; }
   function askFont(href) { if (S.fonts[href]) return; S.fonts[href] = 1; var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); }
-  // 圓體是日文字型，沒有的繁體字用粗體思源黑體補；只下載畫面上用得到的字
+  // 圓體是日文字型，沒有的繁體字用粗體思源黑體補；平常只下載畫面上用得到的字，人很多（字很多）就改載整套（瀏覽器會分段只抓用到的）
   function fontsFor(text) {
     askFont('https://fonts.googleapis.com/css2?family=Outfit:wght@800&display=swap');
     var chars = {}; String(text).split('').forEach(function (c) { chars[c] = 1; });
     var key = Object.keys(chars).sort().join('');
     if (key === S.fontKey) return; S.fontKey = key;
+    if (key.length > 260) {
+      askFont('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@900&display=swap');
+      askFont('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@900&display=swap');
+      return;
+    }
     var t = encodeURIComponent(key);
     askFont('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@900&display=swap&text=' + t);
     askFont('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@900&display=swap&text=' + t);
   }
+  // 標題裡的 {月} 換成這個月（例如「{月}月乾爹排行」→「12月乾爹排行」）
+  function titleText(t) { return String(t || '').replace(/[{｛]月[}｝]/g, String(new Date().getMonth() + 1)); }
 
   function applyLook(look) {
     var key = JSON.stringify(look);
-    if (key === S.lookKey) return; S.lookKey = key;
-    var p = $('panel');
-    var style = STYLES.indexOf(look.style) >= 0 ? look.style : 'hsuan';
-    var layout = LAYOUTS.indexOf(look.layout) >= 0 ? look.layout : 'list';
+    if (key === S.lookKey) return false; S.lookKey = key;
+    var p = $('panel'), b = document.body;
+    var style = pick(STYLES, look.style, 'hsuan'), layout = pick(LAYOUTS, look.layout, 'list'), gap = pick(GAPS, look.gap, 'normal'), pos = pick(POS, look.pos, 'tl');
+    var fx = pick(FXS, look.fx, 'up'), tfx = pick(TFXS, look.tfx, 'none');
     var c;
     if (look.scheme === 'custom') { var c1 = hex(look.c1, '#6e4dff'), c2 = hex(look.c2, '#ff8fd0'); c = [c1, mix(c1, c2), c2]; }
     else c = SCHEMES[look.scheme] || SCHEMES.violet;
     STYLES.forEach(function (s) { p.classList.toggle('st-' + s, s === style); });
     LAYOUTS.forEach(function (s) { p.classList.toggle('lay-' + s, s === layout); });
-    p.style.setProperty('--s', ((Number(look.size) || 100) / 100).toFixed(2));
+    GAPS.forEach(function (s) { p.classList.toggle('gap-' + s, s === gap); });
+    FXS.forEach(function (s) { p.classList.toggle('fx-' + s, s === fx); });
+    TFXS.forEach(function (s) { p.classList.toggle('tfx-' + s, s === tfx); });
+    POS.forEach(function (s) { b.classList.toggle('pos-' + s, s === pos); });
+    p.style.setProperty('--s', (num(look.size, 50, 300, 100) / 100).toFixed(2));
+    p.style.setProperty('--w', (num(look.wid, 60, 250, 100) / 100).toFixed(2));
     p.style.setProperty('--f1', c[0]); p.style.setProperty('--f2', c[1]); p.style.setProperty('--f3', c[2]);
     p.style.setProperty('--glow', rgba(c[1], 0.7));
     p.style.setProperty('--f1t', rgba(c[0], 0.35)); p.style.setProperty('--f2t', rgba(c[1], 0.3)); p.style.setProperty('--f3t', rgba(c[2], 0.24));
+    // 背景濃淡：0＝只剩外框和字
+    var a = num(look.bga, 0, 100, 100) / 100;
+    p.style.setProperty('--bg1', 'rgba(34,24,62,' + (0.93 * a).toFixed(3) + ')'); p.style.setProperty('--bg2', 'rgba(14,10,26,' + (0.95 * a).toFixed(3) + ')');
+    p.style.setProperty('--bgc', 'rgba(17,13,28,' + (0.82 * a).toFixed(3) + ')');
+    p.style.setProperty('--t1', rgba(c[0], (0.35 * a).toFixed(3))); p.style.setProperty('--t3', rgba(c[2], (0.24 * a).toFixed(3)));
+    p.classList.toggle('thin', a < 0.4);
     p.style.setProperty('--tc', hex(look.tc, '#f7f3ff'));
-    p.classList.toggle('no-amt', look.showAmt === false);
-    if (layout !== S.layout) { S.layout = layout; S.prev = null; $('body').innerHTML = ''; }
+    if (layout !== S.layout) { S.layout = layout; S.prev = null; $('body').innerHTML = ''; $('body').dataset.key = ''; }
+    return true;
   }
 
   function badge(i) {
-    var g = i < 3 ? ' g' + (i + 1) : '';
+    var g = i < 3 ? ' g' + (i + 1) : '', mode = S.look.no || 'badge';
+    if (mode === 'none') return '';
+    if (mode === 'text') return '<span class="no-t num' + g + '">' + (i + 1) + '.</span>';
     return '<span class="no num' + g + '">' + (i === 0 ? '<svg class="cr" viewBox="0 0 24 24"><use href="#crown"/></svg>' : '') + (i + 1) + '</span>';
+  }
+  // 打字機、波浪要一個字一個字動，名字拆成一個個字
+  function nameHtml(n) {
+    if (S.look.tfx !== 'wave' && S.look.fx !== 'type') return esc(n);
+    return Array.from(String(n)).map(function (c, i) { return '<span class="ch" style="--i:' + i + '">' + esc(c) + '</span>'; }).join('');
   }
   function rowHtml(a, i, extra) {
     return '<li class="r p' + (i + 1) + '" data-n="' + esc(a.name) + '">' + badge(i) +
-      '<span class="nm zen">' + esc(a.name) + '</span>' +
+      '<span class="nm zen">' + nameHtml(a.name) + '</span>' +
+      (a.count !== undefined ? '<span class="cnt zen"><b>' + a.count + '</b>次</span>' : '') +
       (a.total !== undefined ? '<span class="v num">' + money(a.total) + '</span>' : '') + (extra || '') + '</li>';
   }
+  function emptyHtml() { return '<li class="empty zen">' + esc(EMPTY) + '</li>'; }
 
   // 後台預覽時，還沒儲存的標題、樣式蓋在讀到的資料上
   function view(d) {
@@ -211,38 +354,125 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     if (o.list) v.list = o.list;
     return v;
   }
+  function showCount(look) { var n = Math.round(num(look.count, 0, 50, 5)); return n === 0 ? 999 : n; }   // 0＝全部的人
 
-  function render(d) {
+  // 追趕提示：「第 2 名再 $551 就能搶下榜一」「斗內 $2,311 就能擠進前 5 名」
+  function tipsFor(full, count, look) {
+    var mode = look.tip || 'off', out = [], spark = '<svg viewBox="0 0 24 24"><use href="#spark"/></svg>';
+    if (mode === 'off' || look.showAmt === false || !full.length || full[0].total === undefined) return out;
+    if ((mode === 'top' || mode === 'both') && full.length >= 2) out.push(spark + '<span>第 2 名再 <b>' + money(full[0].total - full[1].total + 1) + '</b> 就能搶下榜一</span>');
+    if (mode === 'enter' || mode === 'both') {
+      if (full.length < count) out.push(spark + '<span>現在斗內就能登上排行榜</span>');
+      else if (count === 1) { if (mode === 'enter') out.push(spark + '<span>斗內 <b>' + money(full[0].total + 1) + '</b> 就能搶下榜一</span>'); }
+      else out.push(spark + '<span>斗內 <b>' + money(full[count - 1].total + 1) + '</b> 就能擠進前 ' + count + ' 名</span>');
+    }
+    return out;
+  }
+  function setTips(arr) {
+    var tip = $('tip'), key = arr.join('|');
+    if (key === S.tipKey) return; S.tipKey = key; S.tips = arr;
+    tip.classList.toggle('none', !arr.length);
+    if (!arr.length) { tip.innerHTML = ''; return; }
+    S.tipI = S.tipI % arr.length; tip.innerHTML = arr[S.tipI];
+  }
+  setInterval(function () {
+    if (S.tips.length < 2) return;
+    var tip = $('tip'); tip.classList.add('fade');
+    setTimeout(function () { S.tipI = (S.tipI + 1) % S.tips.length; tip.innerHTML = S.tips[S.tipI]; tip.classList.remove('fade'); }, 350);
+  }, TIP_MS);
+
+  function render(d, replay) {
     d = view(d);
     var look = d.look || {};
-    applyLook(look);
-    var count = Math.max(1, Math.min(10, Number(look.count) || 5));
-    var list = (d.list || []).slice(0, count);
-    if (look.showAmt === false) list = list.map(function (a) { return { name: a.name }; });
-    $('ttl').textContent = d.title || '';
-    $('head').style.display = d.title ? '' : 'none';
-    fontsFor((d.title || '') + EMPTY + list.map(function (a) { return a.name; }).join(''));
-    var layout = S.layout;
-    if (layout === 'line') renderLine(list);
-    else if (layout === 'cycle') renderCycle(list);
-    else renderList(list);
+    S.look = look;
+    var changed = applyLook(look);
+    var count = showCount(look);
+    var full = d.list || [];
+    var list = full.slice(0, count).map(function (a) {
+      var o = { name: a.name };
+      if (look.showAmt !== false && a.total !== undefined) o.total = a.total;
+      if (look.showCount && a.count !== undefined) o.count = a.count;
+      return o;
+    });
+    var title = titleText(d.title);
+    $('ttl').textContent = title;
+    $('head').style.display = title ? '' : 'none';
+    fontsFor(title + EMPTY + FIXED + full.map(function (a) { return a.name; }).join(''));
+    if (S.layout === 'line') renderRun(list, changed, 'x');
+    else if (S.layout === 'roll') renderRun(list, changed, 'y');
+    else if (S.layout === 'cycle') renderCycle(list, changed);
+    else renderList(list, changed);
+    setTips(tipsFor(full, count, look));
+    checkChange(full);
     $('panel').classList.add('ready');
+    visTick();
+    // 第一次顯示、後台按「預覽出場特效」→ 一個一個跑出來
+    if (!S.shown || replay) { S.shown = true; requestAnimationFrame(playIn); }
   }
 
+  // 出場：直排／捲動／跑馬燈一列一列依序出來；輪流顯示就是目前那位再出場一次
+  function playIn() {
+    if (S.layout === 'cycle') {
+      var cur = $('stage') && $('stage').querySelector('.r.cur');
+      if (cur) { cur.classList.remove('cin'); void cur.offsetWidth; cur.classList.add('cin'); }
+      return;
+    }
+    var rows = $('body').querySelectorAll('.r');
+    Array.prototype.forEach.call(rows, function (r, i) {
+      r.classList.remove('ein', 'bump');
+      r.style.setProperty('--d', (Math.min(i, 14) * 0.09).toFixed(2) + 's');
+      void r.offsetWidth; r.classList.add('ein');
+    });
+  }
+
+  // 有變動（有人斗內、名次換了）→「定時出現／有斗內才出現」的模式會跳出來；榜一換人會跳公告
+  function checkChange(full) {
+    var key = full.map(function (a) { return a.name + ':' + (a.total || 0) + ':' + (a.count || 0); }).join('|');
+    var top = full.length ? full[0].name : '';
+    if (S.key !== null && key !== S.key && !S.noBan) S.forceUntil = Math.max(S.forceUntil, Date.now() + num(S.look.showSec, 5, 300, 20) * 1000);
+    if (S.top !== null && top && top !== S.top && S.look.alertTop && !S.noBan) showBan(top);
+    S.key = key; S.top = top; S.noBan = false;
+  }
+  function showBan(name) {
+    var b = $('ban'), p = $('panel');
+    $('banName').textContent = name;
+    b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
+    p.classList.add('banning');
+    clearTimeout(S.banT); S.banT = setTimeout(function () { p.classList.remove('banning'); b.classList.remove('on'); }, BAN_MS);
+    S.forceUntil = Math.max(S.forceUntil, Date.now() + BAN_MS + 2500);
+    visTick();
+  }
+  // 出現方式：always 一直顯示／timer 每 N 分鐘出現 M 秒（OBS 打開時先出現一次）／donate 有人斗內才出現 M 秒；後台預覽一律顯示
+  function visTick() {
+    var lk = S.look || {}, mode = lk.show || 'always', vis = true;
+    if (!preview && mode !== 'always') {
+      var now = Date.now(), dur = num(lk.showSec, 5, 300, 20) * 1000;
+      vis = now < S.forceUntil;
+      if (mode === 'timer' && (now - S.t0) % (num(lk.everyMin, 1, 60, 5) * 60000) < dur) vis = true;
+    }
+    $('panel').classList.toggle('gone', !vis);
+    if (vis && !S.vis && S.shown) playIn();   // 重新出現時也一個一個跑出來
+    S.vis = vis;
+  }
+  setInterval(visTick, 500);
+
   // 直排清單：名次變動時，每一列從舊位置滑到新位置；金額變多的那列閃一下、往上爬的冒「↑」
-  function renderList(list) {
+  function renderList(list, lookChanged) {
     var body = $('body'), ol = body.querySelector('ol');
     if (!ol) { body.innerHTML = '<ol class="rows" id="rows"></ol>'; ol = body.querySelector('ol'); }
+    var key = JSON.stringify(list);
+    if (!lookChanged && ol.dataset.key === key) return;   // 沒變就不重畫（波浪、流光不會被打斷）
+    ol.dataset.key = key;
     var before = {};
     Array.prototype.forEach.call(ol.children, function (li) { if (li.dataset.n !== undefined) before[li.dataset.n] = li.getBoundingClientRect().top; });
     var prev = S.prev || {};
-    ol.innerHTML = list.length ? list.map(function (a, i) { return rowHtml(a, i); }).join('') : '<li class="empty zen">' + esc(EMPTY) + '</li>';
+    ol.innerHTML = list.length ? list.map(function (a, i) { return rowHtml(a, i); }).join('') : emptyHtml();
     var first = S.prev === null;
     var next = {};
     Array.prototype.forEach.call(ol.children, function (li, i) {
       var n = li.dataset.n; if (n === undefined) return;
       var a = list[i]; next[n] = { i: i, total: a.total };
-      if (first) return;
+      if (first || lookChanged) return;
       var p = prev[n];
       if (before[n] !== undefined && li.animate) {
         var dy = before[n] - li.getBoundingClientRect().top;
@@ -257,60 +487,87 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     S.prev = next;
   }
 
-  // 橫排一行：放得下就靜止，放不下就像跑馬燈一樣慢慢往左捲
-  function renderLine(list) {
+  // 橫排跑馬燈（x）／往上捲動（y）：內容接成好幾份一直捲；「放得下就不跑」時內容短就靜止
+  function renderRun(list, lookChanged, axis) {
     var body = $('body');
     var key = JSON.stringify(list);
-    if (body.dataset.key === key && body.querySelector('.box')) return;
+    if (!lookChanged && body.dataset.key === key && body.querySelector('.box')) return;
     body.dataset.key = key;
-    var sep = '<svg class="sep" viewBox="0 0 24 24"><use href="#spark"/></svg>';
-    var items = list.length ? list.map(function (a, i) { return rowHtml(a, i, sep); }).join('') : '<li class="empty zen">' + esc(EMPTY) + '</li>';
+    var sep = axis === 'x' ? '<svg class="sep" viewBox="0 0 24 24"><use href="#spark"/></svg>' : '';
+    var items = list.length ? list.map(function (a, i) { return rowHtml(a, i, sep); }).join('') : emptyHtml();
     body.innerHTML = '<div class="box"><ol class="rows" id="rows">' + items + '</ol></div>';
     var box = body.querySelector('.box'), ol = body.querySelector('ol');
-    requestAnimationFrame(function () {
-      if (!list.length || ol.scrollWidth <= box.clientWidth) return;
-      ol.innerHTML = items + items;   // 內容接兩次，捲到一半剛好接回開頭
-      var w = ol.scrollWidth / 2;
-      ol.style.setProperty('--dur', Math.max(8, w / 55) + 's');
-      ol.classList.add('run');
-    });
+    if (axis === 'y') {
+      // 捲動視窗的高度＝設定的「一次看到幾列」
+      var rows = Math.round(num(S.look.rollRows, 2, 20, 6)), ref = ol.children[1] || ol.children[0];
+      var gap = parseFloat(getComputedStyle(ol).rowGap) || 0;
+      if (ref && list.length) box.style.height = Math.round((ref.offsetHeight + gap) * rows - gap) + 'px';
+    }
+    if (list.length) startRun(box, ol, items, axis);
     if (S.prev && list.length && list[0].name !== S.prev.top) { var r = body.querySelector('.r'); if (r) r.classList.add('bump'); }
     S.prev = { top: list.length ? list[0].name : '' };
   }
+  function startRun(box, ol, items, axis) {
+    var x = axis === 'x', n0 = ol.children.length;
+    var boxLen = x ? box.clientWidth : box.clientHeight, len = x ? ol.scrollWidth : ol.scrollHeight;
+    var always = S.look.run !== 'auto';
+    box.classList.toggle('still', !always && len <= boxLen);
+    if (!len || (!always && len <= boxLen)) { if (!x) box.style.height = ''; return; }
+    var copies = Math.max(2, Math.ceil(boxLen / Math.max(1, len)) + 1), html = '';
+    for (var i = 0; i < copies; i++) html += items;
+    ol.innerHTML = html;
+    var a = ol.children[0], b = ol.children[n0];
+    var period = x ? b.offsetLeft - a.offsetLeft : b.offsetTop - a.offsetTop;
+    if (!(period > 0)) return;
+    var s = num(S.look.size, 50, 300, 100) / 100, sp = (x ? SPEED_X : SPEED_Y)[S.look.speed] || (x ? SPEED_X : SPEED_Y).normal;
+    ol.style.setProperty('--mw', period + 'px');
+    ol.style.setProperty('--dur', Math.max(3, period / (sp * s)).toFixed(2) + 's');
+    ol.classList.add('run');
+  }
 
-  // 一次一位：從第 1 名輪到最後一名，每位停 4.5 秒
-  function renderCycle(list) {
+  // 一次一位：從第 1 名輪到最後一名，每位停幾秒（後台可調）
+  // 換人時舊的那位一律在 0.6 秒後移除（不靠動畫結束事件，OBS 沒在畫面上時動畫可能不跑，名字才不會疊在一起）
+  function renderCycle(list, lookChanged) {
     var body = $('body');
     S.cycList = list;
     if (!body.querySelector('.stage')) {
       body.innerHTML = '<div class="stage" id="stage"></div><div class="dots" id="dots"></div>';
       S.cyc = 0; showCycle(false);
-    } else showCycle(false, true);
-    if (!S.cycT) S.cycT = setInterval(function () {
+    } else showCycle(false, !lookChanged);
+    if (!S.cycT) cycNext();
+  }
+  function cycNext() {
+    S.cycT = setTimeout(function () {
       var n = (S.cycList || []).length;
-      if (n < 2 || !$('stage')) return;
-      S.cyc = (S.cyc + 1) % n; showCycle(true);
-    }, CYCLE_MS);
+      if (n >= 2 && $('stage') && !(S.override && S.override.list)) { S.cyc = (S.cyc + 1) % n; showCycle(true); }
+      cycNext();
+    }, num(S.look.cycleSec, 2, 30, 5) * 1000);
   }
   function showCycle(anim, refresh) {
     var list = S.cycList || [], stage = $('stage'), dots = $('dots');
     if (!stage) return;
     if (S.cyc >= list.length) S.cyc = 0;
-    dots.innerHTML = list.length > 1 ? list.map(function (a, i) { return '<i' + (i === S.cyc ? ' class="on"' : '') + '></i>'; }).join('') : '';
-    var html = list.length ? rowHtml(list[S.cyc], S.cyc).replace('<li', '<div').replace(/<\/li>$/, '</div>') : '<div class="r"><span class="empty zen">' + esc(EMPTY) + '</span></div>';
-    var old = stage.firstChild;
-    if (refresh && old && old.outerHTML === html) return;
-    var tmp = document.createElement('div'); tmp.innerHTML = html;
+    dots.innerHTML = S.look.dots === true && list.length > 1 && list.length <= 15 ? list.map(function (a, i) { return '<i' + (i === S.cyc ? ' class="on"' : '') + '></i>'; }).join('') : '';
+    var item = list.length ? list[S.cyc] : null;
+    var key = item ? S.cyc + JSON.stringify(item) : 'empty';
+    var cur = stage.querySelector('.r.cur');
+    if (refresh && cur && cur.dataset.k === key) return;
+    // 先清掉所有不是「目前這位」的殘留
+    Array.prototype.slice.call(stage.children).forEach(function (c) { if (c !== cur) c.remove(); });
+    var tmp = document.createElement('div');
+    tmp.innerHTML = item ? rowHtml(item, S.cyc).replace('<li', '<div').replace(/<\/li>$/, '</div>') : '<div class="r"><span class="empty zen">' + esc(EMPTY) + '</span></div>';
     var el = tmp.firstChild;
+    el.classList.add('cur'); el.dataset.k = key;
     stage.appendChild(el);
-    if (anim && old && el.animate) {
-      old.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-100%)', opacity: 0 }], { duration: 500, easing: 'ease-in', fill: 'forwards' }).onfinish = function () { old.remove(); };
-      el.animate([{ transform: 'translateY(100%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 550, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    } else if (old) old.remove();
+    if (anim && cur) {
+      cur.classList.remove('cur', 'cin'); cur.classList.add('cout');
+      setTimeout(function () { if (cur.parentNode) cur.remove(); }, 600);
+      el.classList.add('cin');
+    } else if (cur) cur.remove();
   }
 
   // 網站改版後自動換新：伺服器回報的頁面版本（pv）跟這頁不同 → 換個網址重新載入（避開 GitHub／OBS 快取），最多 1 分鐘試一次
-  var PAGE_VER = '20';
+  var PAGE_VER = '21';
   function checkVer(d) {
     if (!d || !d.pv || d.pv === PAGE_VER || !window.URL) return;
     try {
@@ -324,6 +581,9 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
   function onData(d) {
     if (!d || !Array.isArray(d.list)) throw new Error('資料格式不對');
     checkVer(d);
+    // 換了排名期間（新的一天／月、從現在開始重新排）→ 不算「名次變動」，不跳公告
+    if (S.from !== undefined && d.from !== S.from) { S.key = null; S.top = null; S.prev = null; }
+    S.from = d.from;
     S.d = d; S.fails = 0; $('err').classList.remove('on');
     render(d);
   }
@@ -350,31 +610,36 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
     }).then(function () { setTimeout(poll, S.fails ? Math.min(20000, POLL_MS * (1 + S.fails)) : POLL_MS); });
   }
 
-  /* ---------- 後台預覽：改設定時立刻套用；「預覽名次變動」＝最後一名往上爬到第 1 名 ---------- */
+  /* ---------- 後台預覽：改設定時立刻套用；replay＝再播一次出場特效；climb＝最後一名往上爬到第 1 名（有開公告會跳公告） ---------- */
   window.addEventListener('message', function (e) {
     var m = e.data; if (!m || m.type !== 'rankPreview') return;
     S.override = { look: m.look, title: m.title, state: m.state || (S.override && S.override.state) };
     if (!S.d) S.d = { title: '', list: [], look: {} };
+    S.noBan = !m.climb;   // 預覽時只有按「預覽名次變動」才跳公告
     if (m.climb) {
-      var v = view(S.d), n = Math.min(v.list.length, Math.max(1, Math.min(10, Number(v.look.count) || 5)));
+      var v = view(S.d), n = Math.min(v.list.length, showCount(v.look || {}));
       if (n >= 2) {
         var list = JSON.parse(JSON.stringify(v.list.slice(0, n))), last = list.pop();
         if (last.total !== undefined && list[0].total !== undefined) last.total = list[0].total + 500;
+        if (last.count !== undefined) last.count++;
         list.unshift(last);
         S.override.list = list.concat(v.list.slice(n));
+        S.cyc = 0;
         render(S.d);
-        setTimeout(function () { if (S.override) { delete S.override.list; render(S.d); } }, 5000);
+        clearTimeout(S.climbT);
+        S.climbT = setTimeout(function () { if (S.override) { delete S.override.list; S.noBan = true; render(S.d); } }, 6000);
         return;
       }
     }
-    render(S.d);
+    render(S.d, m.replay);
   });
-
   if (demo) {
     var g = function (k, def) { var mm = q.match(new RegExp('[?&#]' + k + '=([%\\w]+)')); return mm ? decodeURIComponent(mm[1]) : def; };
     var names = ['wuwuyaa', '夜貓子阿凱', 'Silentcatxd', '幸運冰兔', '玩皮風子', '帕卡魯', 'cat123788', 'DFOWQ', '愛喝牛奶的可可', 'hiyoko_0_0_'];
-    var d0 = { title: g('title', '本月乾爹排行'), list: names.map(function (n, i) { return { name: n, total: Math.round(12000 / (i + 1.2) / 10) * 10 }; }),
-      look: { layout: g('layout', 'list'), style: g('style', 'hsuan'), scheme: g('scheme', 'violet'), c1: g('c1', '#6e4dff'), c2: g('c2', '#ff8fd0'), tc: g('tc', ''), size: Number(g('size', 100)), count: Number(g('count', 5)), showAmt: !/[?&#]noamt/.test(q) } };
+    var d0 = { title: g('title', '本月乾爹排行'), list: names.map(function (n, i) { return { name: n, total: Math.round(12000 / (i + 1.2) / 10) * 10, count: 12 - i }; }),
+      look: { layout: g('layout', 'list'), style: g('style', 'hsuan'), scheme: g('scheme', 'violet'), c1: g('c1', '#6e4dff'), c2: g('c2', '#ff8fd0'), tc: g('tc', ''), size: Number(g('size', 100)), count: Number(g('count', 5)),
+        showAmt: !/[?&#]noamt/.test(q), showCount: /[?&#]cnt/.test(q), wid: Number(g('wid', 100)), gap: g('gap', 'normal'), bga: Number(g('bga', 100)), pos: g('pos', 'tl'), tip: g('tip', 'off'),
+        speed: g('speed', 'normal'), run: g('run', 'always'), rollRows: Number(g('rows', 5)), cycleSec: Number(g('cyc', 5)), no: g('no', 'badge'), dots: /[?&#]dots/.test(q), fx: g('fx', 'up'), tfx: g('tfx', 'none'), alertTop: true, show: 'always' } };
     onData(d0);
   } else poll();
 })();
