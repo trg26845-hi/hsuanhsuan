@@ -28,12 +28,14 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
 .panel.ready{opacity:1}
 .panel.ready.gone{opacity:0;transform:translateY(var(--hy)) scale(.96)}
 body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
-.zen{font-family:'Zen Maru Gothic','Noto Sans TC','Microsoft JhengHei',sans-serif;font-weight:900}
+/* 字型：--ff 選的字型、--fb 這個字型沒有的中文字用哪個補、--fw 粗細、--fz 名字放大倍數（簽名字比較小，放大一點） */
+.zen{font-family:var(--ff,'Zen Maru Gothic'),var(--fb,'Noto Sans TC'),'Noto Sans TC','Microsoft JhengHei',sans-serif;font-weight:var(--fw,900)}
 .num{font-family:'Outfit','Noto Sans TC',sans-serif;font-weight:800}
+.panel.fnum .num,.panel.fnum .tip b,.panel.fnum .cnt b{font-family:var(--ff),var(--fb),'Noto Sans TC',sans-serif;font-weight:var(--fw,900)}
 
 /* 標題 */
 .head{position:relative;z-index:2;display:flex;align-items:center;gap:.4em;min-width:0;font-size:1.05em;line-height:1.2;letter-spacing:.05em;white-space:nowrap}
-.head .t{overflow:hidden;text-overflow:ellipsis}
+.head .t{overflow:hidden;text-overflow:ellipsis;font-size:calc(1em * var(--fz,1))}
 .head svg{flex:none;width:1.15em;height:1.15em;filter:drop-shadow(0 0 .25em rgba(255,200,70,.7))}
 #body{position:relative;z-index:2;transition:filter .4s}
 
@@ -49,7 +51,7 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
 .no-t.g1{color:#ffd45c;text-shadow:0 0 .4em rgba(255,200,70,.6)}
 .no-t.g2{color:#e3e8ff}
 .no-t.g3{color:#ffb98c}
-.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.95em;line-height:1.3}
+.nm{--nmz:.95em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:calc(var(--nmz) * var(--fz,1));line-height:1.3}
 .ch{display:inline-block;white-space:pre}
 .cnt{flex:none;font-size:.6em;line-height:1;padding:.28em .55em .3em;border-radius:99em;background:rgba(255,255,255,.12);box-shadow:0 0 0 .08em rgba(255,255,255,.14) inset;opacity:.9;white-space:nowrap}
 .cnt b{font-family:'Outfit',sans-serif;font-weight:800;margin-right:.1em}
@@ -67,7 +69,7 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
 .lay-list .r,.lay-roll .r{padding:var(--rp,.34em) .55em var(--rp,.34em) .4em;border-radius:.75em;background:rgba(255,255,255,.055)}
 .lay-list .r.p1,.lay-roll .r.p1{background:linear-gradient(100deg,var(--f2t),var(--f3t));box-shadow:0 0 0 .06em rgba(255,255,255,.28) inset,0 0 1.1em -.35em var(--glow)}
 .lay-list .r.p1{padding-top:var(--rp1,.5em);padding-bottom:var(--rp1,.5em)}
-.lay-list .r.p1 .nm{font-size:1.05em}
+.lay-list .r.p1 .nm{--nmz:1.05em}
 .lay-list .r.p1 .v{font-size:.95em}
 .lay-roll .box{position:relative;z-index:2;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent,#000 .7em,#000 calc(100% - .7em),transparent);mask-image:linear-gradient(180deg,transparent,#000 .7em,#000 calc(100% - .7em),transparent)}
 .lay-roll .box.still{-webkit-mask-image:none;mask-image:none}
@@ -94,7 +96,7 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
 .lay-cycle .head{font-size:.85em;margin-bottom:.45em;opacity:.95}
 .lay-cycle .stage{position:relative;z-index:2;height:var(--sh,2.4em);overflow:hidden;perspective:20em}
 .lay-cycle .r{position:absolute;inset:0;padding:0 .5em 0 .45em;border-radius:.8em;background:linear-gradient(100deg,var(--f2t),var(--f3t));box-shadow:0 0 0 .06em rgba(255,255,255,.25) inset}
-.lay-cycle .nm{font-size:1.1em}
+.lay-cycle .nm{--nmz:1.1em}
 .lay-cycle .v{font-size:1em}
 .lay-cycle .dots{position:relative;z-index:2;display:flex;justify-content:center;gap:.3em;margin-top:.4em}
 .lay-cycle .dots:empty{display:none}
@@ -139,6 +141,26 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
 .tfx-wave .nm{padding:.22em 0;margin:-.22em 0}
 .tfx-wave .ch{animation:wave 1.8s ease-in-out infinite;animation-delay:calc(var(--i) * .09s)}
 @keyframes wave{0%,55%,100%{transform:none}25%{transform:translateY(-.2em)}}
+/* 簽名字的筆畫會超出字框，名字、標題四周多留一點不被切掉 */
+.fscript .nm,.fscript .head .t{padding:.22em .3em;margin:-.22em -.3em}
+
+/* ---------- 標題放哪裡：上方靠右／跟名字同一行（名字左邊或右邊） ---------- */
+.hp-topr .head{justify-content:flex-end}
+.hp-left,.hp-right{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:.6em;align-items:center}
+.hp-right{grid-template-columns:minmax(0,1fr) auto}
+.hp-left .head,.hp-right .head{grid-row:1;margin:0!important;padding:0!important;border:none!important;min-width:0}
+.hp-left .head{grid-column:1}
+.hp-left #body{grid-column:2;grid-row:1;min-width:0}
+.hp-right .head{grid-column:2}
+.hp-right #body{grid-column:1;grid-row:1;min-width:0}
+.hp-left .tip,.hp-right .tip{grid-column:1/-1}
+/* 標題放同一行時框自動加寬：名字那一欄維持原本的寬度，不會被標題擠掉（後台建議的 OBS 寬度也會加上標題） */
+/* OBS 來源不夠寬時：標題一定完整顯示，改縮名字那一欄（名字太長才會變「…」） */
+.lay-list.hp-left,.lay-roll.hp-left{width:auto;grid-template-columns:max-content minmax(0,calc(13.9em * var(--w)))}
+.lay-list.hp-right,.lay-roll.hp-right{width:auto;grid-template-columns:minmax(0,calc(13.9em * var(--w))) max-content}
+.lay-cycle.hp-left{width:auto;grid-template-columns:max-content minmax(0,calc(15.4em * var(--w)))}
+.lay-cycle.hp-right{width:auto;grid-template-columns:minmax(0,calc(15.4em * var(--w))) max-content}
+.lay-list.hp-left .head,.lay-list.hp-right .head,.lay-roll.hp-left .head,.lay-roll.hp-right .head{align-self:start;padding-top:var(--rp,.34em)!important}
 
 /* ---------- 追趕提示（「第 2 名再 $551 就能搶下榜一」） ---------- */
 .tip{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:.35em;font-size:.72em;line-height:1.3;white-space:nowrap;transition:opacity .35s}
@@ -209,6 +231,8 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
 .st-text.lay-line .r{margin-right:calc(var(--lm,1.1em) * 1.6)}
 .st-text.lay-cycle .r{justify-content:center}
 .st-text.lay-cycle .nm{flex:0 1 auto}
+.st-text.lay-cycle.hp-left .r{justify-content:flex-start;padding-left:0}
+.st-text.lay-cycle.hp-right .r{justify-content:flex-end;padding-right:0}
 .st-text .r.p1 .nm{color:#ffe3a0}
 .st-text.tfx-shimmer .r.p1 .nm{color:transparent}
 
@@ -248,7 +272,7 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
   var EXEC = 'https://script.google.com/macros/s/AKfycbxsgrmwFbjnMrSBcSoGjxdND-f4W24Af5B-_dtGYa8lCxeg_Olbc2vmhOImnhbGXcCzGQ/exec';
   var POLL_MS = 8000, TIP_MS = 6000, BAN_MS = 5200;
   var STYLES = ['hsuan', 'card', 'clear', 'text'], LAYOUTS = ['list', 'line', 'roll', 'cycle'], GAPS = ['tight', 'normal', 'loose'], POS = ['tl', 'tc', 'tr', 'bl', 'bc', 'br'];
-  var FXS = ['up', 'fade', 'zoom', 'left', 'flip', 'bounce', 'blur', 'type'], TFXS = ['none', 'glow', 'shimmer', 'wave'];
+  var FXS = ['up', 'fade', 'zoom', 'left', 'flip', 'bounce', 'blur', 'type'], TFXS = ['none', 'glow', 'shimmer', 'wave'], HPOS = ['top', 'topr', 'left', 'right'];
   var SPEED_X = { slow: 30, normal: 55, fast: 95 }, SPEED_Y = { slow: 16, normal: 28, fast: 48 };   // 每秒移動幾 px（大小 100 時）
   // 漸層的三個顏色（深→淺），跟斗內條、加時倒數一樣
   var SCHEMES = {
@@ -277,20 +301,35 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
   function num(v, min, max, def) { v = Number(v); if (!isFinite(v)) v = def; return Math.max(min, Math.min(max, v)); }
   function pick(list, v, def) { return list.indexOf(v) >= 0 ? v : def; }
   function askFont(href) { if (S.fonts[href]) return; S.fonts[href] = 1; var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); }
-  // 圓體是日文字型，沒有的繁體字用粗體思源黑體補；平常只下載畫面上用得到的字，人很多（字很多）就改載整套（瀏覽器會分段只抓用到的）
+  // 字型（後台「字型」那格選的；Code.gs 的 RANK_FONTS_、後台 RANK_FONTS 要一起改）
+  // [字型名稱, 粗細, 沒有的中文字用哪個補, 名字放大倍數, 數字也用這個字型(1)／數字用 Outfit(0)]
+  // 日系字型缺少一些繁體字（例如「爹」），用手寫感相近的芫荽、粉圓、POP 字補；簽名字只有英文，中文用芫荽補
+  var FONTS = {
+    zen: ['Zen Maru Gothic', 900, 'Noto Sans TC', 1, 0], huninn: ['Huninn', 400, 'Huninn', 1.05, 1], mochiy: ['Mochiy Pop One', 400, 'Mochiy Pop One', 1, 1],
+    iansui: ['Iansui', 400, 'Iansui', 1.05, 1], wenkai: ['LXGW WenKai TC', 700, 'LXGW WenKai TC', 1.05, 1], notosans: ['Noto Sans TC', 900, 'Noto Sans TC', 1, 1],
+    chironhei: ['Chiron Hei HK', 900, 'Chiron Hei HK', 1, 1], hachimaru: ['Hachi Maru Pop', 400, 'Iansui', 1, 1], yomogi: ['Yomogi', 400, 'Iansui', 1.05, 1],
+    kiwi: ['Kiwi Maru', 500, 'Huninn', 1, 1], kosugi: ['Kosugi Maru', 400, 'Huninn', 1, 1], rocknroll: ['RocknRoll One', 400, 'Mochiy Pop One', 1, 1],
+    klee: ['Klee One', 600, 'Iansui', 1.05, 1], yusei: ['Yusei Magic', 400, 'Iansui', 1.05, 1], kurenaido: ['Zen Kurenaido', 400, 'Iansui', 1.05, 1],
+    stick: ['Stick', 400, 'Huninn', 1.05, 1], potta: ['Potta One', 400, 'Mochiy Pop One', 1, 1], rampart: ['Rampart One', 400, 'Mochiy Pop One', 1.05, 1],
+    dot: ['DotGothic16', 400, 'Noto Sans TC', 1.05, 1], reggae: ['Reggae One', 400, 'Mochiy Pop One', 1, 1],
+    pacifico: ['Pacifico', 400, 'Iansui', 1, 0], dancing: ['Dancing Script', 700, 'Iansui', 1.1, 0], cookie: ['Cookie', 400, 'Iansui', 1.15, 0],
+    satisfy: ['Satisfy', 400, 'Iansui', 1.1, 0], sacramento: ['Sacramento', 400, 'Iansui', 1.25, 0], greatvibes: ['Great Vibes', 400, 'Iansui', 1.2, 0],
+    yellowtail: ['Yellowtail', 400, 'Iansui', 1.1, 0], mrdafoe: ['Mr Dafoe', 400, 'Iansui', 1.15, 0]
+  };
+  var SCRIPTS = ['pacifico', 'dancing', 'cookie', 'satisfy', 'sacramento', 'greatvibes', 'yellowtail', 'mrdafoe'];
+  var DIGITS = '0123456789$,.';
+  function fontUrl(fam, w, t) { return 'https://fonts.googleapis.com/css2?family=' + fam.replace(/ /g, '+') + ':wght@' + w + '&display=swap' + (t ? '&text=' + t : ''); }
+  // 平常只下載畫面上用得到的字；人很多（字很多）就改載整套（瀏覽器會分段只抓用到的）
   function fontsFor(text) {
     askFont('https://fonts.googleapis.com/css2?family=Outfit:wght@800&display=swap');
-    var chars = {}; String(text).split('').forEach(function (c) { chars[c] = 1; });
+    var F = FONTS[S.font] || FONTS.zen;
+    var chars = {}; Array.from(String(text) + DIGITS).forEach(function (c) { chars[c] = 1; });
     var key = Object.keys(chars).sort().join('');
-    if (key === S.fontKey) return; S.fontKey = key;
-    if (key.length > 260) {
-      askFont('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@900&display=swap');
-      askFont('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@900&display=swap');
-      return;
-    }
-    var t = encodeURIComponent(key);
-    askFont('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@900&display=swap&text=' + t);
-    askFont('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@900&display=swap&text=' + t);
+    if (S.font + '|' + key === S.fontKey) return; S.fontKey = S.font + '|' + key;
+    var t = key.length > 260 ? '' : encodeURIComponent(key);
+    askFont(fontUrl(F[0], F[1], t));
+    // 補字的字型：思源黑體跟主字型一樣粗，其他（芫荽、粉圓、POP 字）只有一種粗細
+    if (F[2] !== F[0]) askFont(fontUrl(F[2], F[2] === 'Noto Sans TC' ? F[1] : 400, t));
   }
   // 標題裡的 {月} 換成這個月（例如「{月}月乾爹排行」→「12月乾爹排行」）
   function titleText(t) { return String(t || '').replace(/[{｛]月[}｝]/g, String(new Date().getMonth() + 1)); }
@@ -322,6 +361,12 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
     p.style.setProperty('--t1', rgba(c[0], (0.35 * a).toFixed(3))); p.style.setProperty('--t3', rgba(c[2], (0.24 * a).toFixed(3)));
     p.classList.toggle('thin', a < 0.4);
     p.style.setProperty('--tc', hex(look.tc, '#f7f3ff'));
+    var fk = FONTS[look.font] ? look.font : 'zen', F = FONTS[fk];
+    S.font = fk;
+    p.style.setProperty('--ff', "'" + F[0] + "'"); p.style.setProperty('--fb', "'" + F[2] + "'");
+    p.style.setProperty('--fw', String(F[1])); p.style.setProperty('--fz', String(F[3]));
+    p.classList.toggle('fnum', !!F[4]);
+    p.classList.toggle('fscript', SCRIPTS.indexOf(fk) >= 0);
     if (layout !== S.layout) { S.layout = layout; S.prev = null; $('body').innerHTML = ''; $('body').dataset.key = ''; }
     return true;
   }
@@ -397,6 +442,9 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
     var title = titleText(d.title);
     $('ttl').textContent = title;
     $('head').style.display = title ? '' : 'none';
+    // 標題放哪裡（橫排跑馬燈的標題本來就在左邊，不用換）；沒有標題就照原本排
+    var hp = title && S.layout !== 'line' ? pick(HPOS, look.hpos, 'top') : 'top';
+    HPOS.forEach(function (s) { $('panel').classList.toggle('hp-' + s, s === hp && s !== 'top'); });
     fontsFor(title + EMPTY + FIXED + full.map(function (a) { return a.name; }).join(''));
     if (S.layout === 'line') renderRun(list, changed, 'x');
     else if (S.layout === 'roll') renderRun(list, changed, 'y');
@@ -567,7 +615,7 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
   }
 
   // 網站改版後自動換新：伺服器回報的頁面版本（pv）跟這頁不同 → 換個網址重新載入（避開 GitHub／OBS 快取），最多 1 分鐘試一次
-  var PAGE_VER = '21';
+  var PAGE_VER = '22';
   function checkVer(d) {
     if (!d || !d.pv || d.pv === PAGE_VER || !window.URL) return;
     try {
@@ -639,7 +687,8 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
     var d0 = { title: g('title', '本月乾爹排行'), list: names.map(function (n, i) { return { name: n, total: Math.round(12000 / (i + 1.2) / 10) * 10, count: 12 - i }; }),
       look: { layout: g('layout', 'list'), style: g('style', 'hsuan'), scheme: g('scheme', 'violet'), c1: g('c1', '#6e4dff'), c2: g('c2', '#ff8fd0'), tc: g('tc', ''), size: Number(g('size', 100)), count: Number(g('count', 5)),
         showAmt: !/[?&#]noamt/.test(q), showCount: /[?&#]cnt/.test(q), wid: Number(g('wid', 100)), gap: g('gap', 'normal'), bga: Number(g('bga', 100)), pos: g('pos', 'tl'), tip: g('tip', 'off'),
-        speed: g('speed', 'normal'), run: g('run', 'always'), rollRows: Number(g('rows', 5)), cycleSec: Number(g('cyc', 5)), no: g('no', 'badge'), dots: /[?&#]dots/.test(q), fx: g('fx', 'up'), tfx: g('tfx', 'none'), alertTop: true, show: 'always' } };
+        speed: g('speed', 'normal'), run: g('run', 'always'), rollRows: Number(g('rows', 5)), cycleSec: Number(g('cyc', 5)), no: g('no', 'badge'), dots: /[?&#]dots/.test(q), fx: g('fx', 'up'), tfx: g('tfx', 'none'), alertTop: true, show: 'always',
+        font: g('font', 'zen'), hpos: g('hpos', 'top') } };
     onData(d0);
   } else poll();
 })();
