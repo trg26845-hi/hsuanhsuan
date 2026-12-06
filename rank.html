@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>宣宣的乾爹排行榜</title>
+<!--
+  OBS 用的乾爹排行榜（背景透明）。
+  標題、要排哪段時間（今天／本週／本月／累計／自訂起點）、顯示幾名、排版、樣式顏色大小都在管理後台「乾爹排行」分頁設定；
+  這頁每 8 秒向 Google 網站讀一次（?api=rank）。
+  排版：list 直排清單／line 橫排一行（跑馬燈）／cycle 一次一位輪流顯示
+  樣式：hsuan 星空卡片（宣宣風格）／card 深色卡片／clear 透明無底
+  網址參數：?preview＝棋盤格底（預覽用）　?demo＝不連網站的示範（&layout=line&style=card&scheme=pink&count=3）
+-->
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+body{padding:10px;box-sizing:border-box;-webkit-font-smoothing:antialiased}
+body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24px 24px}
+.panel{--s:1;--f1:#6e4dff;--f2:#a46bff;--f3:#ff8fd0;--glow:rgba(164,107,255,.7);--f1t:rgba(110,77,255,.35);--f2t:rgba(164,107,255,.3);--f3t:rgba(255,143,208,.24);--tc:#f7f3ff;
+  position:relative;box-sizing:border-box;font-size:calc(20px * var(--s));color:var(--tc);opacity:0;transition:opacity .4s}
+.panel.ready{opacity:1}
+.zen{font-family:'Zen Maru Gothic','Noto Sans TC','Microsoft JhengHei',sans-serif;font-weight:900}
+.num{font-family:'Outfit','Noto Sans TC',sans-serif;font-weight:800}
+
+/* 標題 */
+.head{position:relative;z-index:2;display:flex;align-items:center;gap:.4em;min-width:0;font-size:1.05em;line-height:1.2;letter-spacing:.05em;white-space:nowrap}
+.head .t{overflow:hidden;text-overflow:ellipsis}
+.head svg{flex:none;width:1.15em;height:1.15em;filter:drop-shadow(0 0 .25em rgba(255,200,70,.7))}
+
+/* 名次 */
+.rows{position:relative;z-index:2;list-style:none;margin:0;padding:0}
+.r{position:relative;display:flex;align-items:center;gap:.55em;min-width:0}
+.no{position:relative;flex:none;width:1.6em;height:1.6em;border-radius:50%;display:grid;place-items:center;font-size:.8em;line-height:1;color:#fff;background:rgba(255,255,255,.16);box-shadow:0 0 0 .06em rgba(255,255,255,.22) inset}
+.no.g1{color:#6b3f00;background:linear-gradient(145deg,#fff4bd,#ffc93d 55%,#e58e1a);box-shadow:0 0 .7em rgba(255,196,60,.75),0 0 0 .07em #fff6d2 inset}
+.no.g2{color:#3b4260;background:linear-gradient(145deg,#ffffff,#d3d9ee 55%,#9aa4c6);box-shadow:0 0 .5em rgba(200,210,255,.5),0 0 0 .07em #fff inset}
+.no.g3{color:#5b2a0f;background:linear-gradient(145deg,#ffe3cd,#f2a576 55%,#c56b3b);box-shadow:0 0 .5em rgba(240,160,110,.5),0 0 0 .07em #ffe9da inset}
+.no .cr{position:absolute;left:50%;top:-.78em;width:1.15em;height:1.15em;margin-left:-.575em;filter:drop-shadow(0 .05em .15em rgba(0,0,0,.4))}
+.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.95em;line-height:1.3}
+.v{flex:none;font-size:.88em;line-height:1;opacity:.95;white-space:nowrap}
+.no-amt .v{display:none}
+.empty{opacity:.75;font-size:.85em;padding:.3em .1em}
+
+/* ---------- 直排清單 ---------- */
+.lay-list{width:calc(15.5em);padding:.7em .8em .75em}
+.lay-list .head{margin-bottom:.5em;padding:0 .1em .45em;border-bottom:.06em solid rgba(255,255,255,.16)}
+.lay-list .rows{display:flex;flex-direction:column;gap:.3em}
+.lay-list .r{padding:.34em .55em .34em .4em;border-radius:.75em;background:rgba(255,255,255,.055)}
+.lay-list .r.p1{padding-top:.5em;padding-bottom:.5em;background:linear-gradient(100deg,var(--f2t),var(--f3t));box-shadow:0 0 0 .06em rgba(255,255,255,.28) inset,0 0 1.1em -.35em var(--glow)}
+.lay-list .r.p1 .nm{font-size:1.05em}
+.lay-list .r.p1 .v{font-size:.95em}
+
+/* ---------- 橫排一行（跑馬燈） ---------- */
+.lay-line{display:flex;align-items:center;width:100%;height:2.3em;padding:0 .35em;border-radius:99em}
+.lay-line .head{flex:none;max-width:40%;height:1.75em;padding:0 .8em;border-radius:99em;font-size:.92em;color:#fff;background:linear-gradient(110deg,var(--f1),var(--f2) 55%,var(--f3));box-shadow:0 0 1em -.3em var(--glow)}
+.lay-line .head svg{width:1.05em;height:1.05em}
+.lay-line .box{position:relative;z-index:2;flex:1;min-width:0;height:100%;overflow:hidden;margin-left:.6em;-webkit-mask-image:linear-gradient(90deg,transparent,#000 1.2em,#000 calc(100% - 1.5em),transparent);mask-image:linear-gradient(90deg,transparent,#000 1.2em,#000 calc(100% - 1.5em),transparent)}
+.lay-line .rows{display:flex;align-items:center;height:100%;width:max-content;padding-left:.6em}
+.lay-line .rows.run{animation:marquee var(--dur,20s) linear infinite}
+.lay-line .r{flex:none;gap:.4em;margin-right:1.1em}
+.lay-line .r .sep{width:.7em;height:.7em;margin-left:.7em;fill:var(--f3);filter:drop-shadow(0 0 .2em var(--glow))}
+.lay-line .no{width:1.45em;height:1.45em;font-size:.75em}
+.lay-line .no .cr{top:-.72em;width:1em;height:1em;margin-left:-.5em}
+.lay-line .nm{flex:none;max-width:9em}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ---------- 一次一位輪流顯示 ---------- */
+.lay-cycle{width:17em;padding:.6em .8em .7em}
+.lay-cycle .head{font-size:.85em;margin-bottom:.45em;opacity:.95}
+.lay-cycle .stage{position:relative;z-index:2;height:2.4em;overflow:hidden}
+.lay-cycle .r{position:absolute;inset:0;padding:0 .5em 0 .45em;border-radius:.8em;background:linear-gradient(100deg,var(--f2t),var(--f3t));box-shadow:0 0 0 .06em rgba(255,255,255,.25) inset}
+.lay-cycle .nm{font-size:1.1em}
+.lay-cycle .v{font-size:1em}
+.lay-cycle .dots{position:relative;z-index:2;display:flex;justify-content:center;gap:.3em;margin-top:.4em}
+.lay-cycle .dots i{width:.32em;height:.32em;border-radius:50%;background:rgba(255,255,255,.3);transition:background .3s,transform .3s}
+.lay-cycle .dots i.on{background:var(--f3);transform:scale(1.3);box-shadow:0 0 .4em var(--glow)}
+
+/* ---------- 樣式：星空卡片（跟加時倒數、斗內條同一套） ---------- */
+.st-hsuan{border-radius:1.1em;border:.12em solid transparent;
+  background:
+    radial-gradient(50% 150% at 100% 0%,var(--f3t),transparent 60%) padding-box,
+    radial-gradient(60% 170% at 40% 125%,var(--f1t),transparent 65%) padding-box,
+    linear-gradient(150deg,rgba(34,24,62,.93),rgba(14,10,26,.95)) padding-box,
+    linear-gradient(115deg,#f1eaff,var(--f2) 48%,var(--f3)) border-box;
+  box-shadow:0 .6em 1.6em -.6em rgba(0,0,0,.7),0 0 1.6em -.4em var(--glow)}
+.st-hsuan::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.7;
+  background:radial-gradient(circle at 30% 20%,#fff 0 .06em,transparent .1em),radial-gradient(circle at 55% 75%,#fff 0 .05em,transparent .09em),radial-gradient(circle at 72% 25%,#fff 0 .07em,transparent .11em),radial-gradient(circle at 88% 70%,#fff 0 .05em,transparent .09em),radial-gradient(circle at 44% 40%,#fff 0 .04em,transparent .08em),radial-gradient(circle at 15% 80%,#fff 0 .04em,transparent .08em);
+  animation:twinkle 4.5s ease-in-out infinite}
+.lay-line.st-hsuan{border-radius:99em}
+.spark{display:none;position:absolute;z-index:3;width:.7em;height:.7em;fill:#fff;filter:drop-shadow(0 0 .2em var(--f2));pointer-events:none;animation:spark 3.2s ease-in-out infinite}
+.st-hsuan .spark{display:block}
+.spark.s1{left:1.1em;top:-.35em}
+.spark.s2{right:.5em;bottom:-.3em;width:.55em;height:.55em;animation-delay:-1.4s}
+.lay-line .spark.s1{left:auto;right:2.4em;top:-.3em}
+
+/* ---------- 樣式：深色卡片 ---------- */
+.st-card{border-radius:1em;background:rgba(17,13,28,.82);border:.05em solid rgba(205,190,255,.28);box-shadow:0 .9em 2em -.9em rgba(0,0,0,.7)}
+.lay-line.st-card{border-radius:99em}
+
+/* ---------- 樣式：透明無底（字加描邊） ---------- */
+.st-clear{background:none}
+.st-clear .head,.st-clear .nm,.st-clear .v,.st-clear .empty{text-shadow:0 .06em 0 #000,.06em 0 0 #000,-.06em 0 0 #000,0 -.06em 0 #000,0 .12em .4em rgba(0,0,0,.6)}
+.st-clear.lay-list .head{border-bottom-color:rgba(255,255,255,.35)}
+.st-clear.lay-list .r{background:rgba(0,0,0,.28)}
+.lay-line.st-clear .head{text-shadow:none}
+
+/* 名次變動 */
+.r.bump{animation:bump 1.6s ease}
+@keyframes bump{0%{filter:brightness(1)}15%{filter:brightness(1.6);transform:scale(1.04)}40%{transform:scale(1)}100%{filter:brightness(1)}}
+.up{position:absolute;right:-.3em;top:-.55em;padding:.1em .4em .14em;border-radius:99em;font:800 .6em/1 'Outfit',sans-serif;color:#fff;background:linear-gradient(110deg,var(--f2),var(--f3));box-shadow:0 0 .6em var(--glow);animation:up 2.6s ease forwards;pointer-events:none}
+@keyframes up{0%{opacity:0;transform:translateY(.5em) scale(.6)}12%{opacity:1;transform:translateY(-.1em) scale(1.1)}22%{transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-.6em)}}
+@keyframes twinkle{50%{opacity:.3}}
+@keyframes spark{0%,100%{opacity:.25;transform:scale(.6) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(45deg)}}
+
+.err{position:fixed;left:8px;bottom:6px;font:12px/1.4 system-ui,'Microsoft JhengHei',sans-serif;color:#ffb3bd;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;display:none}
+.pv .err.on{display:block}
+@media (prefers-reduced-motion:reduce){.st-hsuan::before,.spark,.lay-line .rows.run{animation:none}}
+</style>
+</head>
+<body>
+<div class="panel st-hsuan lay-list" id="panel">
+  <div class="head zen" id="head"><svg viewBox="0 0 24 24"><use href="#crown"/></svg><span class="t" id="ttl"></span></div>
+  <div id="body"></div>
+  <svg class="spark s1" viewBox="0 0 24 24"><use href="#spark"/></svg>
+  <svg class="spark s2" viewBox="0 0 24 24"><use href="#spark"/></svg>
+</div>
+<div class="err" id="err"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gCrown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#ffcf45"/><stop offset="1" stop-color="#ec9a1e"/></linearGradient>
+    <symbol id="crown" viewBox="0 0 24 24"><path fill="url(#gCrown)" stroke="#fff4cc" stroke-width=".8" stroke-linejoin="round" d="M2.5 8.2l5 4 4.5-7.4 4.5 7.4 5-4-1.9 11H4.4z"/><circle cx="2.6" cy="7.4" r="1.6" fill="url(#gCrown)"/><circle cx="12" cy="4.2" r="1.7" fill="url(#gCrown)"/><circle cx="21.4" cy="7.4" r="1.6" fill="url(#gCrown)"/><rect x="4.4" y="19.2" width="15.2" height="2.2" rx="1" fill="url(#gCrown)"/><path fill="#ff8fd0" d="M12 12.6l1.3 1.6-1.3 1.6-1.3-1.6z"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></symbol>
+  </defs>
+</svg>
+<script>
+(function () {
+  'use strict';
+  var EXEC = 'https://script.google.com/macros/s/AKfycbxsgrmwFbjnMrSBcSoGjxdND-f4W24Af5B-_dtGYa8lCxeg_Olbc2vmhOImnhbGXcCzGQ/exec';
+  var POLL_MS = 8000, CYCLE_MS = 4500;
+  var STYLES = ['hsuan', 'card', 'clear'], LAYOUTS = ['list', 'line', 'cycle'];
+  // 漸層的三個顏色（深→淺），跟斗內條、加時倒數一樣
+  var SCHEMES = {
+    violet: ['#6e4dff', '#a46bff', '#ff8fd0'],
+    pink: ['#d63c9c', '#ff8fd0', '#ffc2e6'],
+    blue: ['#3d6bff', '#7cb8ff', '#b39bff'],
+    honey: ['#e89a1c', '#f5c04a', '#ffe08a'],
+    mint: ['#17a888', '#5fe0b0', '#a8f5da'],
+    night: ['#3b2a9e', '#6e4dff', '#7cc8ff']
+  };
+  var EMPTY = '等你來當第一位乾爹 ♡';
+  var q = location.search + location.hash;
+  var preview = /[?&#]preview/.test(q), demo = /[?&#]demo/.test(q);
+  var $ = function (id) { return document.getElementById(id); };
+  var S = { d: null, override: null, lookKey: '', fontKey: '', fonts: {}, fails: 0, jsonp: false, n: 0, prev: null, cyc: 0, cycT: 0, layout: '' };
+  if (preview) document.body.classList.add('pv');
+
+  function money(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function hex(h, def) { return /^#[0-9a-f]{6}$/i.test(h || '') ? h : def; }
+  function rgb(h) { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
+  function rgba(h, a) { return 'rgba(' + rgb(h).join(',') + ',' + a + ')'; }
+  function mix(h1, h2) { var a = rgb(h1), b = rgb(h2); return '#' + a.map(function (v, i) { return ('0' + Math.round((v + b[i]) / 2).toString(16)).slice(-2); }).join(''); }
+  function askFont(href) { if (S.fonts[href]) return; S.fonts[href] = 1; var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); }
+  // 圓體是日文字型，沒有的繁體字用粗體思源黑體補；只下載畫面上用得到的字
+  function fontsFor(text) {
+    askFont('https://fonts.googleapis.com/css2?family=Outfit:wght@800&display=swap');
+    var chars = {}; String(text).split('').forEach(function (c) { chars[c] = 1; });
+    var key = Object.keys(chars).sort().join('');
+    if (key === S.fontKey) return; S.fontKey = key;
+    var t = encodeURIComponent(key);
+    askFont('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@900&display=swap&text=' + t);
+    askFont('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@900&display=swap&text=' + t);
+  }
+
+  function applyLook(look) {
+    var key = JSON.stringify(look);
+    if (key === S.lookKey) return; S.lookKey = key;
+    var p = $('panel');
+    var style = STYLES.indexOf(look.style) >= 0 ? look.style : 'hsuan';
+    var layout = LAYOUTS.indexOf(look.layout) >= 0 ? look.layout : 'list';
+    var c;
+    if (look.scheme === 'custom') { var c1 = hex(look.c1, '#6e4dff'), c2 = hex(look.c2, '#ff8fd0'); c = [c1, mix(c1, c2), c2]; }
+    else c = SCHEMES[look.scheme] || SCHEMES.violet;
+    STYLES.forEach(function (s) { p.classList.toggle('st-' + s, s === style); });
+    LAYOUTS.forEach(function (s) { p.classList.toggle('lay-' + s, s === layout); });
+    p.style.setProperty('--s', ((Number(look.size) || 100) / 100).toFixed(2));
+    p.style.setProperty('--f1', c[0]); p.style.setProperty('--f2', c[1]); p.style.setProperty('--f3', c[2]);
+    p.style.setProperty('--glow', rgba(c[1], 0.7));
+    p.style.setProperty('--f1t', rgba(c[0], 0.35)); p.style.setProperty('--f2t', rgba(c[1], 0.3)); p.style.setProperty('--f3t', rgba(c[2], 0.24));
+    p.style.setProperty('--tc', hex(look.tc, '#f7f3ff'));
+    p.classList.toggle('no-amt', look.showAmt === false);
+    if (layout !== S.layout) { S.layout = layout; S.prev = null; $('body').innerHTML = ''; }
+  }
+
+  function badge(i) {
+    var g = i < 3 ? ' g' + (i + 1) : '';
+    return '<span class="no num' + g + '">' + (i === 0 ? '<svg class="cr" viewBox="0 0 24 24"><use href="#crown"/></svg>' : '') + (i + 1) + '</span>';
+  }
+  function rowHtml(a, i, extra) {
+    return '<li class="r p' + (i + 1) + '" data-n="' + esc(a.name) + '">' + badge(i) +
+      '<span class="nm zen">' + esc(a.name) + '</span>' +
+      (a.total !== undefined ? '<span class="v num">' + money(a.total) + '</span>' : '') + (extra || '') + '</li>';
+  }
+
+  // 後台預覽時，還沒儲存的標題、樣式蓋在讀到的資料上
+  function view(d) {
+    var o = S.override; if (!o) return d;
+    var v = JSON.parse(JSON.stringify(o.state || d));   // 後台給的資料（含還沒儲存的隱藏名單、期間）優先
+    if (o.look) v.look = o.look;
+    if (o.title !== undefined) v.title = o.title;
+    if (o.list) v.list = o.list;
+    return v;
+  }
+
+  function render(d) {
+    d = view(d);
+    var look = d.look || {};
+    applyLook(look);
+    var count = Math.max(1, Math.min(10, Number(look.count) || 5));
+    var list = (d.list || []).slice(0, count);
+    if (look.showAmt === false) list = list.map(function (a) { return { name: a.name }; });
+    $('ttl').textContent = d.title || '';
+    $('head').style.display = d.title ? '' : 'none';
+    fontsFor((d.title || '') + EMPTY + list.map(function (a) { return a.name; }).join(''));
+    var layout = S.layout;
+    if (layout === 'line') renderLine(list);
+    else if (layout === 'cycle') renderCycle(list);
+    else renderList(list);
+    $('panel').classList.add('ready');
+  }
+
+  // 直排清單：名次變動時，每一列從舊位置滑到新位置；金額變多的那列閃一下、往上爬的冒「↑」
+  function renderList(list) {
+    var body = $('body'), ol = body.querySelector('ol');
+    if (!ol) { body.innerHTML = '<ol class="rows" id="rows"></ol>'; ol = body.querySelector('ol'); }
+    var before = {};
+    Array.prototype.forEach.call(ol.children, function (li) { if (li.dataset.n !== undefined) before[li.dataset.n] = li.getBoundingClientRect().top; });
+    var prev = S.prev || {};
+    ol.innerHTML = list.length ? list.map(function (a, i) { return rowHtml(a, i); }).join('') : '<li class="empty zen">' + esc(EMPTY) + '</li>';
+    var first = S.prev === null;
+    var next = {};
+    Array.prototype.forEach.call(ol.children, function (li, i) {
+      var n = li.dataset.n; if (n === undefined) return;
+      var a = list[i]; next[n] = { i: i, total: a.total };
+      if (first) return;
+      var p = prev[n];
+      if (before[n] !== undefined && li.animate) {
+        var dy = before[n] - li.getBoundingClientRect().top;
+        if (Math.abs(dy) > 1) li.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 750, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      } else if (!p && li.animate) {
+        li.animate([{ opacity: 0, transform: 'translateX(-.8em)' }, { opacity: 1, transform: 'none' }], { duration: 600, easing: 'ease-out' });
+      }
+      if (!p || (a.total !== undefined && p.total !== undefined && a.total > p.total) || p.i > i) li.classList.add('bump');
+      if (p && p.i > i) { var u = document.createElement('span'); u.className = 'up'; u.textContent = '↑' + (p.i - i); li.appendChild(u); }
+      else if (!p) { var u2 = document.createElement('span'); u2.className = 'up'; u2.textContent = 'NEW'; li.appendChild(u2); }
+    });
+    S.prev = next;
+  }
+
+  // 橫排一行：放得下就靜止，放不下就像跑馬燈一樣慢慢往左捲
+  function renderLine(list) {
+    var body = $('body');
+    var key = JSON.stringify(list);
+    if (body.dataset.key === key && body.querySelector('.box')) return;
+    body.dataset.key = key;
+    var sep = '<svg class="sep" viewBox="0 0 24 24"><use href="#spark"/></svg>';
+    var items = list.length ? list.map(function (a, i) { return rowHtml(a, i, sep); }).join('') : '<li class="empty zen">' + esc(EMPTY) + '</li>';
+    body.innerHTML = '<div class="box"><ol class="rows" id="rows">' + items + '</ol></div>';
+    var box = body.querySelector('.box'), ol = body.querySelector('ol');
+    requestAnimationFrame(function () {
+      if (!list.length || ol.scrollWidth <= box.clientWidth) return;
+      ol.innerHTML = items + items;   // 內容接兩次，捲到一半剛好接回開頭
+      var w = ol.scrollWidth / 2;
+      ol.style.setProperty('--dur', Math.max(8, w / 55) + 's');
+      ol.classList.add('run');
+    });
+    if (S.prev && list.length && list[0].name !== S.prev.top) { var r = body.querySelector('.r'); if (r) r.classList.add('bump'); }
+    S.prev = { top: list.length ? list[0].name : '' };
+  }
+
+  // 一次一位：從第 1 名輪到最後一名，每位停 4.5 秒
+  function renderCycle(list) {
+    var body = $('body');
+    S.cycList = list;
+    if (!body.querySelector('.stage')) {
+      body.innerHTML = '<div class="stage" id="stage"></div><div class="dots" id="dots"></div>';
+      S.cyc = 0; showCycle(false);
+    } else showCycle(false, true);
+    if (!S.cycT) S.cycT = setInterval(function () {
+      var n = (S.cycList || []).length;
+      if (n < 2 || !$('stage')) return;
+      S.cyc = (S.cyc + 1) % n; showCycle(true);
+    }, CYCLE_MS);
+  }
+  function showCycle(anim, refresh) {
+    var list = S.cycList || [], stage = $('stage'), dots = $('dots');
+    if (!stage) return;
+    if (S.cyc >= list.length) S.cyc = 0;
+    dots.innerHTML = list.length > 1 ? list.map(function (a, i) { return '<i' + (i === S.cyc ? ' class="on"' : '') + '></i>'; }).join('') : '';
+    var html = list.length ? rowHtml(list[S.cyc], S.cyc).replace('<li', '<div').replace(/<\/li>$/, '</div>') : '<div class="r"><span class="empty zen">' + esc(EMPTY) + '</span></div>';
+    var old = stage.firstChild;
+    if (refresh && old && old.outerHTML === html) return;
+    var tmp = document.createElement('div'); tmp.innerHTML = html;
+    var el = tmp.firstChild;
+    stage.appendChild(el);
+    if (anim && old && el.animate) {
+      old.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-100%)', opacity: 0 }], { duration: 500, easing: 'ease-in', fill: 'forwards' }).onfinish = function () { old.remove(); };
+      el.animate([{ transform: 'translateY(100%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 550, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    } else if (old) old.remove();
+  }
+
+  // 網站改版後自動換新：伺服器回報的頁面版本（pv）跟這頁不同 → 換個網址重新載入（避開 GitHub／OBS 快取），最多 1 分鐘試一次
+  var PAGE_VER = '20';
+  function checkVer(d) {
+    if (!d || !d.pv || d.pv === PAGE_VER || !window.URL) return;
+    try {
+      var last = Number(sessionStorage.getItem('pvReload') || 0);
+      if (Date.now() - last < 60000) return;
+      sessionStorage.setItem('pvReload', String(Date.now()));
+      var u = new URL(location.href); u.searchParams.set('v', d.pv + '-' + Date.now());
+      location.replace(u.toString());
+    } catch (e) { /* 換不了就算了，下次再試 */ }
+  }
+  function onData(d) {
+    if (!d || !Array.isArray(d.list)) throw new Error('資料格式不對');
+    checkVer(d);
+    S.d = d; S.fails = 0; $('err').classList.remove('on');
+    render(d);
+  }
+
+  /* ---------- 讀取（先用 fetch，不行就改用 JSONP） ---------- */
+  function viaFetch(t0) { return fetch(EXEC + '?api=rank&_=' + t0, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); }
+  function viaJsonp(t0) {
+    return new Promise(function (resolve, reject) {
+      var cb = '__rank' + (++S.n), s = document.createElement('script');
+      var clean = function () { clearTimeout(to); try { delete window[cb]; } catch (e) { window[cb] = undefined; } s.remove(); };
+      var to = setTimeout(function () { clean(); reject(new Error('逾時')); }, 9000);
+      window[cb] = function (d) { clean(); resolve(d); };
+      s.onerror = function () { clean(); reject(new Error('載入失敗')); };
+      s.src = EXEC + '?api=rank&cb=' + cb + '&_=' + t0;
+      document.head.appendChild(s);
+    });
+  }
+  function poll() {
+    var t0 = Date.now();
+    var p = S.jsonp || !window.fetch ? viaJsonp(t0) : viaFetch(t0).catch(function () { S.jsonp = true; return viaJsonp(t0); });
+    p.then(onData).catch(function (e) {
+      S.fails++;
+      if (S.fails >= 2) { $('err').textContent = '暫時讀不到排行榜資料（' + (e && e.message || e) + '），會自動重試'; $('err').classList.add('on'); }
+    }).then(function () { setTimeout(poll, S.fails ? Math.min(20000, POLL_MS * (1 + S.fails)) : POLL_MS); });
+  }
+
+  /* ---------- 後台預覽：改設定時立刻套用；「預覽名次變動」＝最後一名往上爬到第 1 名 ---------- */
+  window.addEventListener('message', function (e) {
+    var m = e.data; if (!m || m.type !== 'rankPreview') return;
+    S.override = { look: m.look, title: m.title, state: m.state || (S.override && S.override.state) };
+    if (!S.d) S.d = { title: '', list: [], look: {} };
+    if (m.climb) {
+      var v = view(S.d), n = Math.min(v.list.length, Math.max(1, Math.min(10, Number(v.look.count) || 5)));
+      if (n >= 2) {
+        var list = JSON.parse(JSON.stringify(v.list.slice(0, n))), last = list.pop();
+        if (last.total !== undefined && list[0].total !== undefined) last.total = list[0].total + 500;
+        list.unshift(last);
+        S.override.list = list.concat(v.list.slice(n));
+        render(S.d);
+        setTimeout(function () { if (S.override) { delete S.override.list; render(S.d); } }, 5000);
+        return;
+      }
+    }
+    render(S.d);
+  });
+
+  if (demo) {
+    var g = function (k, def) { var mm = q.match(new RegExp('[?&#]' + k + '=([%\\w]+)')); return mm ? decodeURIComponent(mm[1]) : def; };
+    var names = ['wuwuyaa', '夜貓子阿凱', 'Silentcatxd', '幸運冰兔', '玩皮風子', '帕卡魯', 'cat123788', 'DFOWQ', '愛喝牛奶的可可', 'hiyoko_0_0_'];
+    var d0 = { title: g('title', '本月乾爹排行'), list: names.map(function (n, i) { return { name: n, total: Math.round(12000 / (i + 1.2) / 10) * 10 }; }),
+      look: { layout: g('layout', 'list'), style: g('style', 'hsuan'), scheme: g('scheme', 'violet'), c1: g('c1', '#6e4dff'), c2: g('c2', '#ff8fd0'), tc: g('tc', ''), size: Number(g('size', 100)), count: Number(g('count', 5)), showAmt: !/[?&#]noamt/.test(q) } };
+    onData(d0);
+  } else poll();
+})();
+</script>
+</body>
+</html>
