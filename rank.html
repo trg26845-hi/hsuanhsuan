@@ -342,8 +342,11 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
     dot: ['DotGothic16', 400, 'Noto Sans TC', 1.05, 1], reggae: ['Reggae One', 400, 'Mochiy Pop One', 1, 1],
     pacifico: ['Pacifico', 400, 'Iansui', 1, 0], dancing: ['Dancing Script', 700, 'Iansui', 1.1, 0], cookie: ['Cookie', 400, 'Iansui', 1.15, 0],
     satisfy: ['Satisfy', 400, 'Iansui', 1.1, 0], sacramento: ['Sacramento', 400, 'Iansui', 1.25, 0], greatvibes: ['Great Vibes', 400, 'Iansui', 1.2, 0],
-    yellowtail: ['Yellowtail', 400, 'Iansui', 1.1, 0], mrdafoe: ['Mr Dafoe', 400, 'Iansui', 1.15, 0]
+    yellowtail: ['Yellowtail', 400, 'Iansui', 1.1, 0], mrdafoe: ['Mr Dafoe', 400, 'Iansui', 1.15, 0],
+    // 自己放的字型（不在 Google 字型上）：內海字體，切成小塊放在 fonts/naikai（中文字都有，不用補字）
+    naikai: ['NKHand', 400, 'NKHand', 1.05, 0], naikaib: ['NKHand', 700, 'NKHand', 1.05, 0]   // 金額用 Outfit（這個字型的逗號很寬，$10,000 會像 $10, 000）
   };
+  var LOCAL_FONTS = { 'NKHand 400': 'fonts/naikai/naikai-r.css', 'NKHand 700': 'fonts/naikai/naikai-b.css' };   // 字型名稱 → 放在 GitHub 這邊的字型設定檔
   var SCRIPTS = ['pacifico', 'dancing', 'cookie', 'satisfy', 'sacramento', 'greatvibes', 'yellowtail', 'mrdafoe'];
   var DIGITS = '0123456789$,.';
   function fontUrl(fam, w, t) { return 'https://fonts.googleapis.com/css2?family=' + fam.replace(/ /g, '+') + ':wght@' + w + '&display=swap' + (t ? '&text=' + t : ''); }
@@ -355,7 +358,8 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
     var key = Object.keys(chars).sort().join('');
     if (S.font + '|' + key === S.fontKey) return; S.fontKey = S.font + '|' + key;
     var t = key.length > 260 ? '' : encodeURIComponent(key);
-    askFont(fontUrl(F[0], F[1], t));
+    if (LOCAL_FONTS[F[0] + ' ' + F[1]]) askFont(LOCAL_FONTS[F[0] + ' ' + F[1]]);   // 自己放的字型：瀏覽器照畫面用到的字只下載需要的那幾塊
+    else askFont(fontUrl(F[0], F[1], t));
     // 補字的字型：思源黑體跟主字型一樣粗，其他（芫荽、粉圓、POP 字）只有一種粗細
     if (F[2] !== F[0]) askFont(fontUrl(F[2], F[2] === 'Noto Sans TC' ? F[1] : 400, t));
   }
@@ -647,7 +651,7 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
   }
 
   // 網站改版後自動換新：伺服器回報的頁面版本（pv）跟這頁不同 → 換個網址重新載入（避開 GitHub／OBS 快取），最多 1 分鐘試一次
-  var PAGE_VER = '23';
+  var PAGE_VER = '24';
   function checkVer(d) {
     if (!d || !d.pv || d.pv === PAGE_VER || !window.URL) return;
     try {
