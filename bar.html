@@ -332,7 +332,7 @@ body.pv{background:repeating-conic-gradient(#2a2a2a 0 25%,#1f1f1f 0 50%) 0 0/24p
   }
 
   // 網站改版後自動換新：伺服器回報的頁面版本（pv）跟這頁不同 → 換個網址重新載入（避開 GitHub／OBS 快取），最多 1 分鐘試一次
-  var PAGE_VER = '22';
+  var PAGE_VER = '23';
   function checkVer(d) {
     if (!d || !d.pv || d.pv === PAGE_VER || !window.URL) return;
     try {

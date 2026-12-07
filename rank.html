@@ -36,7 +36,13 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
 /* 標題 */
 .head{position:relative;z-index:2;display:flex;align-items:center;gap:.4em;min-width:0;font-size:1.05em;line-height:1.2;letter-spacing:.05em;white-space:nowrap}
 .head .t{overflow:hidden;text-overflow:ellipsis;font-size:calc(1em * var(--fz,1))}
-.head svg{flex:none;width:1.15em;height:1.15em;filter:drop-shadow(0 0 .25em rgba(255,200,70,.7))}
+.head svg{flex:none;width:1.15em;height:1.15em;filter:drop-shadow(0 0 .25em var(--icg,rgba(255,200,70,.7)))}
+/* 標題圖案的光暈顏色（金色＝皇冠、星星、月亮） */
+.ic-heart,.ic-hearts,.ic-paw,.ic-flower,.ic-ribbon{--icg:rgba(255,120,190,.75)}
+.ic-sparkle{--icg:rgba(255,200,240,.85)}
+.ic-music,.ic-cat{--icg:rgba(170,130,255,.8)}
+.ic-diamond{--icg:rgba(140,205,255,.85)}
+.ic-none #hico{display:none}
 #body{position:relative;z-index:2;transition:filter .4s}
 
 /* 名次 */
@@ -153,7 +159,7 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
 .hp-left #body{grid-column:2;grid-row:1;min-width:0}
 .hp-right .head{grid-column:2}
 .hp-right #body{grid-column:1;grid-row:1;min-width:0}
-.hp-left .tip,.hp-right .tip{grid-column:1/-1}
+.hp-left .tip,.hp-right .tip{grid-column:1/-1;width:0;min-width:100%;box-sizing:border-box}   /* 提示那行不撐寬標題欄（不然名字會被擠成「…」） */
 /* 標題放同一行時框自動加寬：名字那一欄維持原本的寬度，不會被標題擠掉（後台建議的 OBS 寬度也會加上標題） */
 /* OBS 來源不夠寬時：標題一定完整顯示，改縮名字那一欄（名字太長才會變「…」） */
 .lay-list.hp-left,.lay-roll.hp-left{width:auto;grid-template-columns:max-content minmax(0,calc(13.9em * var(--w)))}
@@ -251,7 +257,7 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
 </head>
 <body>
 <div class="panel st-hsuan lay-list fx-up" id="panel">
-  <div class="head zen" id="head"><svg viewBox="0 0 24 24"><use href="#crown"/></svg><span class="t" id="ttl"></span></div>
+  <div class="head zen" id="head"><svg viewBox="0 0 24 24" id="hico"><use href="#crown"/></svg><span class="t" id="ttl"></span></div>
   <div id="body"></div>
   <div class="tip zen none" id="tip"></div>
   <div class="ban zen" id="ban"><svg viewBox="0 0 24 24"><use href="#crown"/></svg><span class="bn" id="banName"></span><span class="bt">登上榜一！</span></div>
@@ -262,7 +268,27 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <linearGradient id="gCrown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#ffcf45"/><stop offset="1" stop-color="#ec9a1e"/></linearGradient>
+    <linearGradient id="gHeart" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd3ea"/><stop offset=".5" stop-color="#ff7dbf"/><stop offset="1" stop-color="#e5368e"/></linearGradient>
+    <linearGradient id="gHeart2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2f9"/><stop offset="1" stop-color="#ffaed8"/></linearGradient>
+    <linearGradient id="gSpark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#ffcfec"/><stop offset="1" stop-color="#c4a2ff"/></linearGradient>
+    <linearGradient id="gPurple" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe6ff"/><stop offset=".5" stop-color="#b996ff"/><stop offset="1" stop-color="#7d58ff"/></linearGradient>
+    <linearGradient id="gPetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe6f4"/><stop offset="1" stop-color="#ff92cb"/></linearGradient>
+    <linearGradient id="gDia" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4fcff"/><stop offset=".5" stop-color="#a6dbff"/><stop offset="1" stop-color="#8d86ff"/></linearGradient>
+    <linearGradient id="gMoon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff8d2"/><stop offset=".6" stop-color="#ffd558"/><stop offset="1" stop-color="#f0a52a"/></linearGradient>
+    <path id="pHeart" d="M12 20.6C5.8 16.2 2.3 12.8 2.3 8.7c0-2.9 2.2-5.1 5-5.1 1.9 0 3.6 1 4.7 2.6 1.1-1.6 2.8-2.6 4.7-2.6 2.8 0 5 2.2 5 5.1 0 4.1-3.5 7.5-9.7 11.9z"/>
+    <path id="pSpark" d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/>
     <symbol id="crown" viewBox="0 0 24 24"><path fill="url(#gCrown)" stroke="#fff4cc" stroke-width=".8" stroke-linejoin="round" d="M2.5 8.2l5 4 4.5-7.4 4.5 7.4 5-4-1.9 11H4.4z"/><circle cx="2.6" cy="7.4" r="1.6" fill="url(#gCrown)"/><circle cx="12" cy="4.2" r="1.7" fill="url(#gCrown)"/><circle cx="21.4" cy="7.4" r="1.6" fill="url(#gCrown)"/><rect x="4.4" y="19.2" width="15.2" height="2.2" rx="1" fill="url(#gCrown)"/><path fill="#ff8fd0" d="M12 12.6l1.3 1.6-1.3 1.6-1.3-1.6z"/></symbol>
+    <symbol id="ic-heart" viewBox="0 0 24 24"><use href="#pHeart" fill="url(#gHeart)" stroke="#ffe6f3" stroke-width=".8"/><ellipse cx="7.2" cy="7.7" rx="1.8" ry="1.1" transform="rotate(-38 7.2 7.7)" fill="#fff" opacity=".8"/></symbol>
+    <symbol id="ic-hearts" viewBox="0 0 24 24"><g transform="translate(0 4.6) scale(.8)"><use href="#pHeart" fill="url(#gHeart)" stroke="#ffe6f3" stroke-width="1"/><ellipse cx="7.2" cy="7.7" rx="1.8" ry="1.1" transform="rotate(-38 7.2 7.7)" fill="#fff" opacity=".8"/></g><g transform="translate(13.2 .6) scale(.46)"><use href="#pHeart" fill="url(#gHeart2)" stroke="#ff8fc8" stroke-width="1.6"/></g></symbol>
+    <symbol id="ic-star" viewBox="0 0 24 24"><path fill="url(#gCrown)" stroke="#fff4cc" stroke-width=".9" stroke-linejoin="round" d="M12 2.2l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.1l-5.9 3.1 1.2-6.5L2.5 9.1l6.6-.9z"/><ellipse cx="9.6" cy="9.6" rx="1.2" ry=".7" transform="rotate(-30 9.6 9.6)" fill="#fff" opacity=".85"/></symbol>
+    <symbol id="ic-sparkle" viewBox="0 0 24 24"><use href="#pSpark" transform="translate(.6 4.6) scale(.76)" fill="url(#gSpark)"/><use href="#pSpark" transform="translate(14.4 .4) scale(.38)" fill="#fff"/><circle cx="20.6" cy="16.4" r="1.3" fill="#ffcfec"/></symbol>
+    <symbol id="ic-music" viewBox="0 0 24 24"><path fill="url(#gPurple)" stroke="#f3ecff" stroke-width=".6" stroke-linejoin="round" d="M9 5.4L20 2.6V15a3 3 0 1 1-2-2.83V6.6l-7 1.8v8.8a3 3 0 1 1-2-2.83z"/></symbol>
+    <symbol id="ic-paw" viewBox="0 0 24 24"><g fill="url(#gHeart)" stroke="#ffe6f3" stroke-width=".7"><path d="M12 11.4c3.2 0 6.3 3.4 6.3 6.2 0 2.1-1.8 3-3.4 3-1.2 0-1.9-.6-2.9-.6s-1.7.6-2.9.6c-1.6 0-3.4-.9-3.4-3 0-2.8 3.1-6.2 6.3-6.2z"/><ellipse cx="4.9" cy="10.9" rx="2" ry="2.5" transform="rotate(-22 4.9 10.9)"/><ellipse cx="9.2" cy="6.3" rx="2.1" ry="2.7" transform="rotate(-8 9.2 6.3)"/><ellipse cx="14.8" cy="6.3" rx="2.1" ry="2.7" transform="rotate(8 14.8 6.3)"/><ellipse cx="19.1" cy="10.9" rx="2" ry="2.5" transform="rotate(22 19.1 10.9)"/></g></symbol>
+    <symbol id="ic-cat" viewBox="0 0 24 24"><path fill="url(#gPurple)" stroke="#f6f0ff" stroke-width=".7" stroke-linejoin="round" d="M4.3 10.2L3.5 3.2l5.4 3.6a10.6 10.6 0 0 1 6.2 0l5.4-3.6-.8 7c1 1.3 1.6 2.9 1.6 4.6 0 4.5-4.1 7.2-9.3 7.2S2.7 19.3 2.7 14.8c0-1.7.6-3.3 1.6-4.6z"/><circle cx="8.5" cy="14.2" r="1.25" fill="#3a2a6a"/><circle cx="15.5" cy="14.2" r="1.25" fill="#3a2a6a"/><circle cx="8.9" cy="13.8" r=".4" fill="#fff"/><circle cx="15.9" cy="13.8" r=".4" fill="#fff"/><path d="M11.1 16.3h1.8l-.9 1z" fill="#ff6fb3"/><ellipse cx="6.3" cy="16.9" rx="1.3" ry=".8" fill="#ff8fd0" opacity=".7"/><ellipse cx="17.7" cy="16.9" rx="1.3" ry=".8" fill="#ff8fd0" opacity=".7"/></symbol>
+    <symbol id="ic-flower" viewBox="0 0 24 24"><g fill="url(#gPetal)" stroke="#fff2f9" stroke-width=".6"><circle cx="12" cy="6.9" r="4.1"/><circle cx="16.85" cy="10.42" r="4.1"/><circle cx="15" cy="16.13" r="4.1"/><circle cx="9" cy="16.13" r="4.1"/><circle cx="7.15" cy="10.42" r="4.1"/></g><circle cx="12" cy="12" r="3.1" fill="url(#gCrown)" stroke="#fff4cc" stroke-width=".6"/></symbol>
+    <symbol id="ic-ribbon" viewBox="0 0 24 24"><g fill="url(#gHeart)" stroke="#ffe6f3" stroke-width=".6" stroke-linejoin="round"><path d="M10.7 13l-3.4 7.6 2.8-.8 1.3 2.4 1.6-8z"/><path d="M13.3 13l3.4 7.6-2.8-.8-1.3 2.4-1.6-8z"/><path d="M11 11.6C8.6 7.6 3.5 4.8 2.3 7.7c-.9 2.3-.6 6.9 1.1 8.4 1.6 1.4 5.4-.7 7.6-3.5z"/><path d="M13 11.6c2.4-4 7.5-6.8 8.7-3.9.9 2.3.6 6.9-1.1 8.4-1.6 1.4-5.4-.7-7.6-3.5z"/></g><rect x="9.9" y="9.6" width="4.2" height="4.6" rx="1.7" fill="#ff5fa8" stroke="#ffe6f3" stroke-width=".6"/></symbol>
+    <symbol id="ic-diamond" viewBox="0 0 24 24"><path fill="url(#gDia)" stroke="#f4fcff" stroke-width=".8" stroke-linejoin="round" d="M7 3.6h10l4.6 5.3L12 21.2 2.4 8.9z"/><path fill="none" stroke="#fff" stroke-width=".6" stroke-linejoin="round" opacity=".75" d="M2.4 8.9h19.2M7 3.6l2.5 5.3L12 21.2l2.5-12.3L17 3.6M9.5 8.9L12 3.6l2.5 5.3"/></symbol>
+    <symbol id="ic-moon" viewBox="0 0 24 24"><path fill="url(#gMoon)" stroke="#fff6cc" stroke-width=".7" stroke-linejoin="round" d="M14.2 2.6A9.6 9.6 0 1 0 21.4 16 7.6 7.6 0 0 1 14.2 2.6z"/><use href="#pSpark" transform="translate(15.6 5.2) scale(.3)" fill="#fff6c8"/><use href="#pSpark" transform="translate(19.6 10.6) scale(.18)" fill="#fff"/></symbol>
     <symbol id="spark" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></symbol>
   </defs>
 </svg>
@@ -273,6 +299,8 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
   var POLL_MS = 8000, TIP_MS = 6000, BAN_MS = 5200;
   var STYLES = ['hsuan', 'card', 'clear', 'text'], LAYOUTS = ['list', 'line', 'roll', 'cycle'], GAPS = ['tight', 'normal', 'loose'], POS = ['tl', 'tc', 'tr', 'bl', 'bc', 'br'];
   var FXS = ['up', 'fade', 'zoom', 'left', 'flip', 'bounce', 'blur', 'type'], TFXS = ['none', 'glow', 'shimmer', 'wave'], HPOS = ['top', 'topr', 'left', 'right'];
+  // 標題左邊的圖案（Code.gs 的 RANK_ICONS_、後台 RANK_ICONS 要一起改）
+  var ICONS = ['crown', 'heart', 'hearts', 'star', 'sparkle', 'music', 'paw', 'cat', 'flower', 'ribbon', 'diamond', 'moon', 'none'];
   var SPEED_X = { slow: 30, normal: 55, fast: 95 }, SPEED_Y = { slow: 16, normal: 28, fast: 48 };   // 每秒移動幾 px（大小 100 時）
   // 漸層的三個顏色（深→淺），跟斗內條、加時倒數一樣
   var SCHEMES = {
@@ -361,6 +389,9 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
     p.style.setProperty('--t1', rgba(c[0], (0.35 * a).toFixed(3))); p.style.setProperty('--t3', rgba(c[2], (0.24 * a).toFixed(3)));
     p.classList.toggle('thin', a < 0.4);
     p.style.setProperty('--tc', hex(look.tc, '#f7f3ff'));
+    var icon = pick(ICONS, look.icon, 'crown');
+    ICONS.forEach(function (s) { p.classList.toggle('ic-' + s, s === icon); });
+    if (icon !== 'none') $('hico').querySelector('use').setAttribute('href', icon === 'crown' ? '#crown' : '#ic-' + icon);
     var fk = FONTS[look.font] ? look.font : 'zen', F = FONTS[fk];
     S.font = fk;
     p.style.setProperty('--ff', "'" + F[0] + "'"); p.style.setProperty('--fb', "'" + F[2] + "'");
@@ -407,9 +438,10 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
     if (mode === 'off' || look.showAmt === false || !full.length || full[0].total === undefined) return out;
     if ((mode === 'top' || mode === 'both') && full.length >= 2) out.push(spark + '<span>第 2 名再 <b>' + money(full[0].total - full[1].total + 1) + '</b> 就能搶下榜一</span>');
     if (mode === 'enter' || mode === 'both') {
-      if (full.length < count) out.push(spark + '<span>現在斗內就能登上排行榜</span>');
-      else if (count === 1) { if (mode === 'enter') out.push(spark + '<span>斗內 <b>' + money(full[0].total + 1) + '</b> 就能搶下榜一</span>'); }
-      else out.push(spark + '<span>斗內 <b>' + money(full[count - 1].total + 1) + '</b> 就能擠進前 ' + count + ' 名</span>');
+      var min = Math.max(0, Number(look.minAmt) || 0);   // 上榜門檻
+      if (full.length < count) out.push(spark + (min ? '<span>斗內 <b>' + money(min) + '</b> 就能登上排行榜</span>' : '<span>現在斗內就能登上排行榜</span>'));
+      else if (count === 1) { if (mode === 'enter') out.push(spark + '<span>斗內 <b>' + money(Math.max(min, full[0].total + 1)) + '</b> 就能搶下榜一</span>'); }
+      else out.push(spark + '<span>斗內 <b>' + money(Math.max(min, full[count - 1].total + 1)) + '</b> 就能擠進前 ' + count + ' 名</span>');
     }
     return out;
   }
@@ -615,7 +647,7 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
   }
 
   // 網站改版後自動換新：伺服器回報的頁面版本（pv）跟這頁不同 → 換個網址重新載入（避開 GitHub／OBS 快取），最多 1 分鐘試一次
-  var PAGE_VER = '22';
+  var PAGE_VER = '23';
   function checkVer(d) {
     if (!d || !d.pv || d.pv === PAGE_VER || !window.URL) return;
     try {
@@ -688,7 +720,8 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
       look: { layout: g('layout', 'list'), style: g('style', 'hsuan'), scheme: g('scheme', 'violet'), c1: g('c1', '#6e4dff'), c2: g('c2', '#ff8fd0'), tc: g('tc', ''), size: Number(g('size', 100)), count: Number(g('count', 5)),
         showAmt: !/[?&#]noamt/.test(q), showCount: /[?&#]cnt/.test(q), wid: Number(g('wid', 100)), gap: g('gap', 'normal'), bga: Number(g('bga', 100)), pos: g('pos', 'tl'), tip: g('tip', 'off'),
         speed: g('speed', 'normal'), run: g('run', 'always'), rollRows: Number(g('rows', 5)), cycleSec: Number(g('cyc', 5)), no: g('no', 'badge'), dots: /[?&#]dots/.test(q), fx: g('fx', 'up'), tfx: g('tfx', 'none'), alertTop: true, show: 'always',
-        font: g('font', 'zen'), hpos: g('hpos', 'top') } };
+        font: g('font', 'zen'), hpos: g('hpos', 'top'), icon: g('icon', 'crown'), minAmt: Number(g('min', 0)) } };
+    d0.list = d0.list.filter(function (a) { return a.total >= d0.look.minAmt; });
     onData(d0);
   } else poll();
 })();
