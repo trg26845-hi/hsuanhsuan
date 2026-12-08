@@ -32,6 +32,8 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
 .zen{font-family:var(--ff,'Zen Maru Gothic'),var(--fb,'Noto Sans TC'),'Noto Sans TC','Microsoft JhengHei',sans-serif;font-weight:var(--fw,900)}
 .num{font-family:'Outfit','Noto Sans TC',sans-serif;font-weight:800}
 .panel.fnum .num,.panel.fnum .tip b,.panel.fnum .cnt b{font-family:var(--ff),var(--fb),'Noto Sans TC',sans-serif;font-weight:var(--fw,900)}
+/* 內海字體的逗號佔半個字寬、筆畫只在左邊，$10,000 會像 $10, 000 → 把逗號後面的空白縮掉 */
+.panel.fnum.ftight .cm{margin-right:-.24em}
 
 /* 標題 */
 .head{position:relative;z-index:2;display:flex;align-items:center;gap:.4em;min-width:0;font-size:1.05em;line-height:1.2;letter-spacing:.05em;white-space:nowrap}
@@ -320,7 +322,8 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
     key: null, top: null, from: undefined, noBan: false, forceUntil: 0, t0: Date.now(), tips: [], tipI: 0, tipKey: '', shown: false, vis: true };
   if (preview) document.body.classList.add('pv');
 
-  function money(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+  // 金額（會放進 innerHTML）：逗號包起來，有些字型（內海字體）要縮掉逗號後面的空白
+  function money(n) { return '$' + Math.round(n).toLocaleString('en-US').replace(/,/g, '<span class="cm">,</span>'); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function hex(h, def) { return /^#[0-9a-f]{6}$/i.test(h || '') ? h : def; }
   function rgb(h) { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
@@ -344,7 +347,7 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
     satisfy: ['Satisfy', 400, 'Iansui', 1.1, 0], sacramento: ['Sacramento', 400, 'Iansui', 1.25, 0], greatvibes: ['Great Vibes', 400, 'Iansui', 1.2, 0],
     yellowtail: ['Yellowtail', 400, 'Iansui', 1.1, 0], mrdafoe: ['Mr Dafoe', 400, 'Iansui', 1.15, 0],
     // 自己放的字型（不在 Google 字型上）：內海字體，切成小塊放在 fonts/naikai（中文字都有，不用補字）
-    naikai: ['NKHand', 400, 'NKHand', 1.05, 0], naikaib: ['NKHand', 700, 'NKHand', 1.05, 0]   // 金額用 Outfit（這個字型的逗號很寬，$10,000 會像 $10, 000）
+    naikai: ['NKHand', 400, 'NKHand', 1.05, 1, 1], naikaib: ['NKHand', 700, 'NKHand', 1.05, 1, 1]   // 數字也用內海字體（第 6 個 1＝逗號要縮）
   };
   var LOCAL_FONTS = { 'NKHand 400': 'fonts/naikai/naikai-r.css', 'NKHand 700': 'fonts/naikai/naikai-b.css' };   // 字型名稱 → 放在 GitHub 這邊的字型設定檔
   var SCRIPTS = ['pacifico', 'dancing', 'cookie', 'satisfy', 'sacramento', 'greatvibes', 'yellowtail', 'mrdafoe'];
@@ -401,6 +404,7 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
     p.style.setProperty('--ff', "'" + F[0] + "'"); p.style.setProperty('--fb', "'" + F[2] + "'");
     p.style.setProperty('--fw', String(F[1])); p.style.setProperty('--fz', String(F[3]));
     p.classList.toggle('fnum', !!F[4]);
+    p.classList.toggle('ftight', !!F[5]);
     p.classList.toggle('fscript', SCRIPTS.indexOf(fk) >= 0);
     if (layout !== S.layout) { S.layout = layout; S.prev = null; $('body').innerHTML = ''; $('body').dataset.key = ''; }
     return true;
@@ -651,7 +655,7 @@ body.pos-bl .panel,body.pos-bc .panel,body.pos-br .panel{--hy:.8em}
   }
 
   // 網站改版後自動換新：伺服器回報的頁面版本（pv）跟這頁不同 → 換個網址重新載入（避開 GitHub／OBS 快取），最多 1 分鐘試一次
-  var PAGE_VER = '24';
+  var PAGE_VER = '25';
   function checkVer(d) {
     if (!d || !d.pv || d.pv === PAGE_VER || !window.URL) return;
     try {
