@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>斗內影片通知（StreamGadgetX 轉接）</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;pointer-events:none}
+/* ---------- 斗內通知 ---------- */
+.al{position:absolute;left:50%;top:40%;width:1700px;display:flex;justify-content:center;transform:translate(-50%,-50%);transform-origin:50% 50%}
+.al-sc{display:flex;justify-content:center;transform-origin:50% 50%}
+.al-in{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:1500px;opacity:0;visibility:hidden}
+.al.on .al-in{visibility:visible}
+.pic{display:block;width:auto;height:auto;max-width:300px;max-height:300px;margin:0 auto 12px;object-fit:contain}
+.pic[hidden]{display:none}
+.tt{font-size:54px;font-weight:900;line-height:1.25;letter-spacing:.02em}
+.msg{font-size:38px;font-weight:700;line-height:1.42;margin-top:10px;max-width:1300px;overflow-wrap:anywhere;white-space:pre-wrap}
+.msg:empty{display:none}
+/* 描邊字（跟原本 StreamGadgetX 一樣：白字黑框、名字金額橘色） */
+.s-outline .tt,.s-outline .msg{color:var(--tc);text-shadow:0 0 2px #000,3px 0 0 #000,-3px 0 0 #000,0 3px 0 #000,0 -3px 0 #000,2px 2px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,0 5px 10px rgba(0,0,0,.55)}
+.s-outline .hl{color:var(--hl)}
+/* 星空卡片（跟加時倒數同一套） */
+.s-hsuan .box{position:relative;padding:22px 42px 24px;border-radius:30px;background:linear-gradient(160deg,rgba(46,30,92,.94),rgba(24,16,52,.94));border:3px solid rgba(190,160,255,.75);box-shadow:0 0 0 6px rgba(139,108,255,.22),0 18px 44px rgba(10,4,30,.55),inset 0 0 40px rgba(169,139,255,.18)}
+.s-hsuan .box:before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(2px 2px at 12% 22%,#fff,transparent),radial-gradient(1.5px 1.5px at 78% 18%,#fff,transparent),radial-gradient(2px 2px at 88% 70%,#ffd6f0,transparent),radial-gradient(1.5px 1.5px at 30% 80%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 12%,#e6dcff,transparent);opacity:.9;pointer-events:none}
+.s-hsuan .tt,.s-hsuan .msg{color:var(--tc);text-shadow:0 2px 6px rgba(0,0,0,.45)}
+.s-hsuan .hl{color:var(--hl)}
+.s-hsuan .msg{font-size:34px;opacity:.95}
+/* 粉紅泡泡 */
+.s-bubble .box{padding:22px 44px 24px;border-radius:44px;background:#fff7fc;border:6px solid var(--hl);box-shadow:0 10px 0 rgba(0,0,0,.12),0 18px 36px rgba(60,10,50,.28)}
+.s-bubble .tt{color:#4b2a52}
+.s-bubble .hl{color:var(--hl)}
+.s-bubble .msg{color:#5e4566;font-size:34px}
+/* 深色卡片 */
+.s-card .box{padding:22px 44px 24px;border-radius:22px;background:rgba(14,12,26,.88);border-left:12px solid var(--hl);box-shadow:0 16px 40px rgba(0,0,0,.45)}
+.s-card .tt,.s-card .msg{color:var(--tc)}
+.s-card .hl{color:var(--hl)}
+.s-card .msg{font-size:34px;opacity:.92}
+/* 進場動畫 */
+.al.fx-pop.on .al-in{animation:aPop .7s cubic-bezier(.2,1.4,.4,1) both}
+.al.fx-up.on .al-in{animation:aUp .6s cubic-bezier(.2,.9,.3,1.15) both}
+.al.fx-fade.on .al-in{animation:aFade .6s ease both}
+.al.fx-zoom.on .al-in{animation:aZoom .6s cubic-bezier(.2,.9,.3,1) both}
+.al.fx-drop.on .al-in{animation:aDrop .9s cubic-bezier(.3,1.5,.5,1) both}
+.al.out .al-in{animation:aOut .45s ease both!important}
+.al.on .pic{animation:aBob 1.6s ease-in-out .7s infinite}
+@keyframes aPop{0%{opacity:0;transform:scale(.3)}60%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}
+@keyframes aUp{0%{opacity:0;transform:translateY(90px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes aFade{0%{opacity:0}100%{opacity:1}}
+@keyframes aZoom{0%{opacity:0;transform:scale(1.7);filter:blur(10px)}100%{opacity:1;transform:scale(1);filter:blur(0)}}
+@keyframes aDrop{0%{opacity:0;transform:translateY(-160px)}55%{opacity:1;transform:translateY(14px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes aOut{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.92)}}
+@keyframes aBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+/* ---------- 斗內影片 ---------- */
+.md{position:absolute;left:80%;top:22%;width:576px;transform:translate(-50%,-50%);opacity:0;transition:opacity .35s}
+.md.on{opacity:1}
+.md .vw{position:relative;width:100%;padding-top:56.25%;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 14px 36px rgba(0,0,0,.45)}
+.md .vw > #yt,.md .vw iframe{position:absolute;inset:0;width:100%!important;height:100%!important;border:0}
+.md .cap{margin-top:10px;text-align:center;font-size:28px;font-weight:800;line-height:1.3;color:#fff;text-shadow:0 0 2px #000,2px 0 0 #000,-2px 0 0 #000,0 2px 0 #000,0 -2px 0 #000,0 4px 8px rgba(0,0,0,.5);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.md .cap:empty{display:none}
+.md .cap .hl{color:var(--hl)}
+.md .bar{position:absolute;left:0;bottom:0;height:6px;background:var(--hl);width:0}
+/* 後台預覽：虛線框標出影片位置 */
+.pv .md.ph{opacity:1}
+.pv .md.ph .vw{background:rgba(20,16,40,.35);border:4px dashed rgba(255,255,255,.75);box-sizing:border-box;box-shadow:none}
+.pv .md.ph .vw:after{content:"斗內影片會出現在這裡";position:absolute;inset:0;display:grid;place-items:center;font-size:36px;font-weight:800;color:#fff;text-shadow:0 2px 6px #000}
+#dbg{position:fixed;left:8px;top:8px;font:600 14px/1.5 system-ui,"Microsoft JhengHei",sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:8px;display:none;white-space:pre-line;z-index:9}
+.dbg #dbg{display:block}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="al s-outline fx-pop" id="al"><div class="al-sc" id="alSc"><div class="al-in" id="alIn"><img class="pic" id="pic" alt="" hidden><div class="box"><div class="tt" id="tt"></div><div class="msg" id="msg"></div></div></div></div></div>
+  <div class="md" id="md"><div class="vw" id="vw"><div id="yt"></div><div class="bar" id="mbar"></div></div><div class="cap" id="cap"></div></div>
+</div>
+<div id="dbg"></div>
+<script>
+/*
+ * 宣宣的「斗內影片」OBS 通知頁（StreamGadgetX 轉接）
+ * StreamGadgetX 同一個通知網址只准一個地方連著，所以改成由這一頁去連：
+ *   StreamGadgetX → 這一頁（放在 OBS）→ ① 送到宣宣後台：自動加時＋記進乾爹榜　② 在畫面上跳通知、播斗內影片、念留言
+ * OBS 裡原本 StreamGadgetX 的通知來源要拿掉，不然兩邊會一直互踢。
+ * 網址：sgx.html?k=後台給的金鑰　　後台預覽：sgx.html?preview
+ */
+(function () {
+  'use strict';
+  var EXEC = 'https://script.google.com/macros/s/AKfycbxsgrmwFbjnMrSBcSoGjxdND-f4W24Af5B-_dtGYa8lCxeg_Olbc2vmhOImnhbGXcCzGQ/exec';
+  var SGX = 'https://www.streamgadgetx.com';
+  var WS_URL = 'wss://www.streamgadgetx.com/socket.io/?EIO=3&transport=websocket';
+  var PAGE_VER = '1';
+  var POLL_MS = 5000;
+  var qs = new URLSearchParams(location.search);
+  var preview = qs.has('preview');
+  var KEY = qs.get('k') || '';
+  // 本機測試用：只有在自己電腦（localhost）打開時才可以換成假的伺服器
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+    if (qs.get('testws')) WS_URL = qs.get('testws');
+    if (qs.get('testexec')) EXEC = qs.get('testexec');
+  }
+  if (qs.has('debug')) document.body.classList.add('dbg');
+  if (preview) document.body.classList.add('pv');
+  var $ = function (id) { return document.getElementById(id); };
+
+  var DEF = { record: true, style: 'outline', font: 'notosans', size: 100, ax: 50, ay: 40, title: '{name} 斗內了 {amount}', hl: '#ff993a', tc: '#ffffff', showMsg: true,
+    pic: 'sgx', picUrl: '', sec: 0, fx: 'pop', sound: 'sgx', soundUrl: '', vol: 100, tts: true, ttsFallback: false, ttsName: false, ttsMin: 0, ttsVol: 100,
+    media: true, mx: 80, my: 22, mw: 30, mediaVol: 20, mediaMax: 0, mediaCap: true, waitMedia: true };
+  var FONTS = {
+    zen: ['Zen Maru Gothic', 900, 'Noto Sans TC'], huninn: ['Huninn', 400, 'Huninn'], mochiy: ['Mochiy Pop One', 400, 'Mochiy Pop One'],
+    iansui: ['Iansui', 400, 'Iansui'], wenkai: ['LXGW WenKai TC', 700, 'LXGW WenKai TC'], notosans: ['Noto Sans TC', 900, 'Noto Sans TC'],
+    chironhei: ['Chiron Hei HK', 900, 'Chiron Hei HK'], hachimaru: ['Hachi Maru Pop', 400, 'Iansui'], yomogi: ['Yomogi', 400, 'Iansui'],
+    kiwi: ['Kiwi Maru', 500, 'Huninn'], kosugi: ['Kosugi Maru', 400, 'Huninn'], rocknroll: ['RocknRoll One', 400, 'Mochiy Pop One'],
+    klee: ['Klee One', 600, 'Iansui'], yusei: ['Yusei Magic', 400, 'Iansui'], kurenaido: ['Zen Kurenaido', 400, 'Iansui'],
+    stick: ['Stick', 400, 'Huninn'], potta: ['Potta One', 400, 'Mochiy Pop One'], rampart: ['Rampart One', 400, 'Mochiy Pop One'],
+    dot: ['DotGothic16', 400, 'Noto Sans TC'], reggae: ['Reggae One', 400, 'Mochiy Pop One'],
+    pacifico: ['Pacifico', 400, 'Iansui'], dancing: ['Dancing Script', 700, 'Iansui'], cookie: ['Cookie', 400, 'Iansui'],
+    satisfy: ['Satisfy', 400, 'Iansui'], sacramento: ['Sacramento', 400, 'Iansui'], greatvibes: ['Great Vibes', 400, 'Iansui'],
+    yellowtail: ['Yellowtail', 400, 'Iansui'], mrdafoe: ['Mr Dafoe', 400, 'Iansui'],
+    naikai: ['NKHand', 400, 'NKHand'], naikaib: ['NKHand', 700, 'NKHand']
+  };
+  var LOCAL_FONTS = { 'NKHand 400': 'fonts/naikai/naikai-r.css', 'NKHand 700': 'fonts/naikai/naikai-b.css' };
+
+  var C = Object.assign({}, DEF);
+  var S = { code: '', acct: null, info: null, polls: 0, fails: 0, n: 0, jsonp: false, testSeen: '', skipSeen: 0, cfgKey: '', fontsAsked: {}, lastEvt: 0, lastAlert: 0 };
+
+  /* ============================================================
+   *  畫面大小：設計成 1920×1080，照 OBS 來源大小等比例縮放
+   * ============================================================ */
+  function fit() {
+    var k = Math.min(innerWidth / 1920, innerHeight / 1080) || 1;
+    var st = $('stage');
+    st.style.transform = 'translate(' + Math.round((innerWidth - 1920 * k) / 2) + 'px,' + Math.round((innerHeight - 1080 * k) / 2) + 'px) scale(' + k + ')';
+  }
+  addEventListener('resize', fit); fit();
+
+  /* ============================================================
+   *  套用設定
+   * ============================================================ */
+  function askFont(href) {
+    if (S.fontsAsked[href]) return; S.fontsAsked[href] = 1;
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l);
+  }
+  function fontUrl(fam, w) { return 'https://fonts.googleapis.com/css2?family=' + fam.replace(/ /g, '+') + ':wght@' + w + '&display=swap'; }
+  function clampN(v, lo, hi, d) { v = Number(v); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; }
+  function applyCfg(c) {
+    C = Object.assign({}, DEF, c || {});
+    var key = JSON.stringify(C); if (key === S.cfgKey) return; S.cfgKey = key;
+    var F = FONTS[C.font] || FONTS.notosans;
+    if (LOCAL_FONTS[F[0] + ' ' + F[1]]) askFont(LOCAL_FONTS[F[0] + ' ' + F[1]]); else askFont(fontUrl(F[0], F[1]));
+    if (F[2] !== F[0]) askFont(fontUrl(F[2], F[2] === 'Noto Sans TC' ? 900 : 400));
+    var fam = '"' + F[0] + '","' + F[2] + '","Noto Sans TC","Microsoft JhengHei",sans-serif';
+    var al = $('al'), on = al.classList.contains('on');
+    al.className = 'al s-' + (/^(outline|hsuan|bubble|card)$/.test(C.style) ? C.style : 'outline') + ' fx-' + (/^(pop|up|fade|zoom|drop)$/.test(C.fx) ? C.fx : 'pop') + (on ? ' on' : '');
+    al.style.left = clampN(C.ax, 0, 100, 50) + '%'; al.style.top = clampN(C.ay, 0, 100, 40) + '%';
+    $('alSc').style.transform = 'scale(' + clampN(C.size, 30, 300, 100) / 100 + ')';
+    al.style.fontFamily = fam;
+    document.documentElement.style.setProperty('--hl', /^#[0-9a-f]{6}$/i.test(C.hl) ? C.hl : '#ff993a');
+    document.documentElement.style.setProperty('--tc', /^#[0-9a-f]{6}$/i.test(C.tc) ? C.tc : '#ffffff');
+    var md = $('md');
+    md.style.left = clampN(C.mx, 0, 100, 80) + '%'; md.style.top = clampN(C.my, 0, 100, 22) + '%';
+    md.style.width = Math.round(1920 * clampN(C.mw, 10, 100, 30) / 100) + 'px';
+    md.style.fontFamily = fam;
+    if (M.player && M.player.setVolume) try { M.player.setVolume(clampN(C.mediaVol, 0, 100, 20)); } catch (e) { /* 忽略 */ }
+    if (preview) md.classList.toggle('ph', !M.on && C.media !== false);
+  }
+
+  /* ============================================================
+   *  跟後台溝通（先用 fetch，不行就改用 JSONP）
+   * ============================================================ */
+  function viaFetch(q) {
+    return fetch(EXEC + '?' + q, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+  function viaJsonp(q) {
+    return new Promise(function (resolve, reject) {
+      var cb = '__sg' + (++S.n), s = document.createElement('script');
+      var clean = function () { clearTimeout(to); try { delete window[cb]; } catch (e) { window[cb] = undefined; } s.remove(); };
+      var to = setTimeout(function () { clean(); reject(new Error('逾時')); }, 12000);
+      window[cb] = function (d) { clean(); resolve(d); };
+      s.onerror = function () { clean(); reject(new Error('載入失敗')); };
+      s.src = EXEC + '?' + q + '&cb=' + cb;
+      document.head.appendChild(s);
+    });
+  }
+  function call(params) {
+    var q = Object.keys(params).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&') + '&_=' + Date.now();
+    return S.jsonp || !window.fetch ? viaJsonp(q) : viaFetch(q).catch(function () { S.jsonp = true; return viaJsonp(q); });
+  }
+
+  // 網站改版後自動換新（跟加時倒數同一招）
+  function checkVer(d) {
+    if (!d || !d.pv || d.pv === PAGE_VER || !window.URL) return;
+    try {
+      var last = Number(sessionStorage.getItem('sgxReload') || 0);
+      if (Date.now() - last < 60000) return;
+      sessionStorage.setItem('sgxReload', String(Date.now()));
+      var u = new URL(location.href); u.searchParams.set('v', d.pv + '-' + Date.now());
+      location.replace(u.toString());
+    } catch (e) { /* 換不了就算了 */ }
+  }
+
+  function poll() {
+    var kicks = SG.kicks.filter(function (t) { return Date.now() - t < 600000; }).length;
+    call({ api: 'sgx', k: KEY, st: SG.st, kicks: kicks, pv: PAGE_VER, q: Q.list.length + (P.busy ? 1 : 0), ev: S.lastEvt ? Math.round((Date.now() - S.lastEvt) / 1000) : -1 }).then(function (d) {
+      S.fails = 0;
+      if (!d || d.ok === false) { dbg('後台：' + ((d && d.err) || '讀不到資料')); return; }
+      checkVer(d);
+      applyCfg(d.cfg);
+      if (d.code !== S.code) { S.code = d.code || ''; SG.code = S.code; sgConnect(0); }
+      if (d.test && d.test.id && d.test.id !== S.testSeen) { var first = !S.testSeen && S.polls === 0; S.testSeen = d.test.id; if (!first || Date.now() - d.test.at < 20000) enqueue(d.test, true); }
+      if (d.skip && d.skip !== S.skipSeen) { var f2 = !S.skipSeen && S.polls === 0; S.skipSeen = d.skip; if (!f2) stopMedia(); }
+      S.polls++;
+      flushPending();
+    }).catch(function (e) { S.fails++; dbg('連不到後台（' + (e && e.message || e) + '），會自動重試'); })
+      .then(function () { setTimeout(poll, S.fails ? Math.min(30000, POLL_MS * (1 + S.fails)) : POLL_MS); });
+  }
+
+  /* ---------- 斗內送到後台（記進乾爹榜＋加時）：失敗會存起來，下次再送（同一筆後台不會重複記） ---------- */
+  function pendingList() { try { return JSON.parse(localStorage.getItem('sgx_pending') || '[]'); } catch (e) { return []; } }
+  function savePending(l) { try { localStorage.setItem('sgx_pending', JSON.stringify(l.slice(-30))); } catch (e) { /* 忽略 */ } }
+  function sendRecord(item) {
+    return call({ api: 'sgxrec', k: KEY, d: JSON.stringify(item) }).then(function (r) {
+      if (!r || r.ok === false) throw new Error((r && r.err) || '後台沒有回應');
+      dbg('已送到後台：' + item.name + ' ' + item.amount + '（' + (r.result || '') + '）');
+      return r;
+    });
+  }
+  function record(item) {
+    if (preview || !KEY || C.record === false) return;
+    sendRecord(item).catch(function () { var l = pendingList(); if (!l.some(function (x) { return x.id === item.id; })) l.push(item); savePending(l); });
+  }
+  var flushing = false;
+  function flushPending() {
+    var l = pendingList(); if (!l.length || flushing) return;
+    flushing = true;
+    var item = l[0];
+    sendRecord(item).then(function () { savePending(pendingList().filter(function (x) { return x.id !== item.id; })); })
+      .catch(function () { /* 下次再送 */ }).then(function () { flushing = false; });
+  }
+  // 原始訊息也送一份到後台（後台「最近收到的原始訊息」看得到），用來對照 StreamGadgetX 的資料格式
+  var rawQ = [], rawBusy = false;
+  function rawLog(ev, data) {
+    if (preview || !KEY) return;
+    var s; try { s = JSON.stringify(data); } catch (e) { s = String(data); }
+    rawQ.push({ e: String(ev).slice(0, 60), d: (s || '').slice(0, 1500), t: Date.now() });
+    if (rawQ.length > 20) rawQ.shift();
+    pumpRaw();
+  }
+  function pumpRaw() {
+    if (rawBusy || !rawQ.length) return;
+    rawBusy = true;
+    var r = rawQ.shift();
+    call({ api: 'sgxraw', k: KEY, e: r.e, d: r.d, t: r.t }).catch(function () { /* 忽略 */ }).then(function () { rawBusy = false; setTimeout(pumpRaw, 1500); });
+  }
+  function dbg(t) { $('dbg').textContent = '[' + SG.st + '] ' + t; }
+
+  /* ============================================================
+   *  StreamGadgetX 連線（socket.io 第二版的格式）
+   * ============================================================ */
+  var SG = { ws: null, code: '', st: preview ? 'preview' : 'init', authed: false, haveWait: false, waiting: false, ack: 0, acks: {}, kicks: [], timer: 0, pingT: 0, backoff: 2000, lastPong: 0, reqAt: 0 };
+  var KNOWN = ['sgxLayer_updateLeaderboard', 'sgxLayer_syncTipGoal', 'sofa_initialize', 'sofa_message', 'sgxLayer_updateGlobalSaveData', 'sgxLayer_donateIERemoveIcon', 'sgxLayer_stopSofaReward', 'rcv_sofa_slogan'];
+  function setSt(st) { SG.st = st; dbg(st); }
+  function sgSend(s) { try { if (SG.ws && SG.ws.readyState === 1) SG.ws.send(s); } catch (e) { /* 忽略 */ } }
+  function sgClose() {
+    clearInterval(SG.pingT);
+    var ws = SG.ws; SG.ws = null; SG.authed = false; SG.waiting = false;
+    if (ws) { ws.onclose = ws.onmessage = ws.onerror = null; try { ws.close(); } catch (e) { /* 忽略 */ } }
+  }
+  function sgConnect(delay) {
+    clearTimeout(SG.timer);
+    if (delay) { SG.timer = setTimeout(function () { sgConnect(0); }, delay); return; }
+    sgClose();
+    if (!SG.code || preview) { setSt(preview ? 'preview' : 'init'); return; }
+    setSt('conn');
+    var ws;
+    try { ws = new WebSocket(WS_URL); } catch (e) { sgRetry(); return; }
+    SG.ws = ws;
+    ws.onmessage = function (ev) { if (SG.ws === ws) sgMsg(String(ev.data)); };
+    ws.onerror = function () { /* 會接著觸發 onclose */ };
+    ws.onclose = function () {
+      if (SG.ws !== ws) return;
+      SG.ws = null; SG.authed = false; clearInterval(SG.pingT);
+      if (SG.st === 'on' || SG.st === 'conn') setSt('off');
+      sgRetry();
+    };
+  }
+  function sgRetry() {
+    var d;
+    if (SG.st === 'auth') d = 60000;
+    else if (SG.st === 'conflict') d = 30000;
+    else if (SG.st === 'kicked') d = 5000;
+    else { d = SG.backoff; SG.backoff = Math.min(30000, SG.backoff * 2); }
+    sgConnect(d);
+  }
+  function sgMsg(m) {
+    S.lastEvt = Date.now();
+    if (m.charAt(0) === '0') {   // 連線打開：照伺服器說的間隔送心跳
+      var o = {}; try { o = JSON.parse(m.slice(1)); } catch (e) { /* 忽略 */ }
+      clearInterval(SG.pingT);
+      SG.lastPong = Date.now();
+      SG.pingT = setInterval(function () {
+        if (Date.now() - SG.lastPong > (o.pingInterval || 25000) + (o.pingTimeout || 60000)) { setSt('off'); sgClose(); sgRetry(); return; }
+        sgSend('2');
+      }, o.pingInterval || 25000);
+      return;
+    }
+    if (m === '3') { SG.lastPong = Date.now(); return; }
+    if (m === '40') { sgSend('42' + JSON.stringify(['authentication', { alertRoute: SG.code }])); return; }
+    if (m === '41') { onKicked(); return; }
+    var mm = /^4([234])(\d*)([\s\S]*)$/.exec(m);
+    if (!mm) return;
+    var arr; try { arr = JSON.parse(mm[3]); } catch (e) { rawLog('parse-error', m.slice(0, 1500)); return; }
+    if (mm[1] === '3') {   // 回呼（我們要「下一則通知」的回答）
+      var fn = SG.acks[mm[2]]; delete SG.acks[mm[2]];
+      if (fn) fn(arr);
+      return;
+    }
+    if (mm[1] === '4') { rawLog('error', arr); return; }
+    if (!Array.isArray(arr)) return;
+    onEvent(String(arr[0]), arr.slice(1));
+  }
+  function onKicked() {
+    clearInterval(SG.pingT);
+    var wasAuthed = SG.authed;
+    SG.authed = false;
+    if (!wasAuthed) { setSt('auth'); rawLog('kicked-before-auth', '登入前就被踢：通知網址可能不對'); }
+    else {
+      SG.kicks.push(Date.now());
+      SG.kicks = SG.kicks.filter(function (t) { return Date.now() - t < 600000; });
+      // 3 分鐘內被踢 3 次以上 → 一定是別的地方也開著同一個通知網址（OBS 裡原本的 StreamGadgetX 來源）
+      var recent = SG.kicks.filter(function (t) { return Date.now() - t < 180000; }).length;
+      setSt(recent >= 3 ? 'conflict' : 'kicked');
+    }
+    sgClose(); sgRetry();
+  }
+  function truthy(v) {
+    if (v === true || v === 1 || v === '1' || v === 'true') return true;
+    if (v && typeof v === 'object') return truthy(v.haveWaitAlert !== undefined ? v.haveWaitAlert : v.value !== undefined ? v.value : v.status);
+    return false;
+  }
+  function onEvent(name, args) {
+    if (name === 'authenticated') {
+      if (args[0] === false) { setSt('auth'); return; }
+      SG.authed = true; SG.backoff = 2000; setSt('on');
+      sgSend('42["alert_initialize"]');
+      setTimeout(function () { requestNext(true); }, 1500);   // 剛連上先問一次有沒有排隊中的通知
+      return;
+    }
+    if (name === 'unauthorized') { setSt('auth'); rawLog(name, args); return; }
+    if (name === 'alert_initialize') { setAcct(args[0], true); return; }
+    if (name === 'alert_updateAccountData') { setAcct(args[0], false); return; }
+    if (name === 'sgxLayer_updateHaveWaitAlert') { SG.haveWait = truthy(args[0]); rawLog(name, args); pump(); return; }
+    if (name === 'sgxLayer_stopMediaReward') { stopMedia(); rawLog(name, args); return; }
+    if (name === 'reload') { sgSend('42["alert_initialize"]'); return; }
+    if (KNOWN.indexOf(name) >= 0) return;
+    rawLog(name, args);
+    var a = parseAlert(args);
+    if (a) enqueue(a);
+  }
+  function setAcct(d, full) {
+    if (!d || typeof d !== 'object') return;
+    S.acct = full ? d : Object.assign({}, S.acct || {}, d);
+    var a = S.acct, base = a.publicHash ? SGX + '/' + a.publicHash + '/' : '';
+    var info = { name: a.name || '', hash: a.publicHash || '', pic: base && a.alertPicture ? base + a.alertPicture : '', snd: base && a.alertSound ? base + a.alertSound : '',
+      dur: Number(a.alertDuration) || 5, vol: a.alertVolume, voice: a.voiceVolume, mvol: a.mediaVolume, media: a.isShowShareMedia, pause: a.isPausedNextAlert,
+      mmin: a.minDonationOfShareMedia, mlim: a.shareMediaDurationLimit, mmax: a.shareMediaMaxTime };
+    var key = JSON.stringify(info);
+    if (key !== S.infoKey && KEY && !preview) { S.infoKey = key; call({ api: 'sgxinfo', k: KEY, d: key }).catch(function () { /* 忽略 */ }); }
+    S.info = info;
+    preloadAssets();
+    if (!a.isPausedNextAlert) pump();
+  }
+  function paused() { return !!(S.acct && Number(S.acct.isPausedNextAlert) === 1); }
+  // 跟 StreamGadgetX 要下一則通知（伺服器說「有通知在等」時才要；剛連上時先問一次）
+  function requestNext(force) {
+    if (!SG.authed || SG.waiting || paused()) return;
+    if (!force && !SG.haveWait) return;
+    if (Date.now() - SG.reqAt < 1500) return;
+    SG.waiting = true; SG.reqAt = Date.now();
+    var id = String(++SG.ack);
+    var to = setTimeout(function () { if (SG.acks[id]) { delete SG.acks[id]; SG.waiting = false; } }, 8000);
+    SG.acks[id] = function (arr) {
+      clearTimeout(to); SG.waiting = false;
+      rawLog('nextAlert-reply', arr);
+      var a = parseAlert(arr);
+      if (a) enqueue(a); else if (!(arr && arr.length && arr.some(function (x) { return x && typeof x === 'object'; }))) SG.haveWait = false;
+      setTimeout(pump, 300);
+    };
+    sgSend('42' + id + '["sgxLayer_nextAlert"]');
+  }
+
+  /* ---------- 從 StreamGadgetX 的資料裡找出斗內（欄位名稱照他們網頁用的：DonatorName、DonationAmount…） ---------- */
+  function findObj(x, depth) {
+    if (!x || typeof x !== 'object' || depth > 5) return null;
+    if (typeof x === 'string') return null;
+    if (!Array.isArray(x) && ('DonatorName' in x || 'DonationAmount' in x || 'TradeAmt' in x || 'DonationMessage' in x || 'donatorName' in x)) return x;
+    var ks = Array.isArray(x) ? x.map(function (_, i) { return i; }) : Object.keys(x);
+    for (var i = 0; i < ks.length; i++) {
+      var v = x[ks[i]];
+      if (typeof v === 'string' && /^\s*\{/.test(v) && /Donat/.test(v)) { try { v = JSON.parse(v); } catch (e) { /* 忽略 */ } }
+      var r = findObj(v, depth + 1); if (r) return r;
+    }
+    return null;
+  }
+  function pick(o, keys) { for (var i = 0; i < keys.length; i++) { var v = o[keys[i]]; if (v !== undefined && v !== null && v !== '') return v; } return ''; }
+  function num(v) { var n = Number(String(v === undefined || v === null ? '' : v).replace(/[^\d.]/g, '')); return isFinite(n) ? n : 0; }
+  function ytId(s) {
+    s = String(s || '').trim();
+    var m = s.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/);
+    if (m) return m[1];
+    return /^[A-Za-z0-9_-]{11}$/.test(s) ? s : '';
+  }
+  function hashStr(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function parseAlert(args) {
+    var o = findObj(args, 0);
+    if (!o) return null;
+    var name = String(pick(o, ['DonatorName', 'donatorName', 'Donator', 'DisplayName', 'name']) || '匿名').slice(0, 60);
+    var amount = num(pick(o, ['DonationAmount', 'donationAmount', 'TradeAmt', 'Amount', 'amount']));
+    var msg = String(pick(o, ['DonationMessage', 'donationMessage', 'Message', 'message']) || '').slice(0, 500);
+    var plat = String(pick(o, ['PaymentPlatform', 'paymentPlatform', 'PaymentType']) || '');
+    var cur = String(pick(o, ['Currency', 'currency']) || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
+    if (!cur) cur = /paypal/i.test(plat) ? 'USD' : 'TWD';
+    // 影片：可能直接在同一層，也可能包在 ShareMedia 裡（物件或 JSON 字串）
+    var m = o, sm = o.ShareMedia;
+    if (typeof sm === 'string' && /^\s*\{/.test(sm)) { try { sm = JSON.parse(sm); } catch (e) { /* 忽略 */ } }
+    if (sm && typeof sm === 'object') m = Object.assign({}, o, sm);
+    var vid = ytId(pick(m, ['Media', 'YoutubeVideo', 'VideoID', 'videoId', 'MediaURL', 'MediaUrl', 'Url', 'URL'])) || (typeof sm === 'string' ? ytId(sm) : '');
+    var media = null;
+    if (vid) {
+      var st = pick(m, ['MediaStartTime', 'StartTime', 'startTime', 'Start']);
+      var start = /:/.test(String(st)) ? String(st).split(':').reduce(function (a, b) { return a * 60 + num(b); }, 0) : num(st);
+      media = { id: vid, start: Math.round(start), dur: num(pick(m, ['ShareMediaDuration', 'MediaDuration', 'Duration', 'duration'])), title: String(pick(m, ['ShareMediaTitle', 'MediaTitle', 'Title']) || '').slice(0, 120) };
+    }
+    var tid = String(pick(o, ['ID', 'Id', 'id', 'DonationID', 'DonationId', 'TradeNo', 'MerchantTradeNo', 'OrderID']) || '');
+    var test = !!(o.IsTest || o.isTest || o.Test || o.test) || /test/i.test(String(o.TradeNo || ''));
+    if (!(amount > 0) && !media && !msg) return null;
+    return { id: tid ? tid.slice(0, 60) : 'h' + hashStr(name + '|' + amount + '|' + msg + '|' + (vid || '') + '|' + Math.floor(Date.now() / 600000)),
+      name: name, amount: amount, msg: msg, cur: cur, plat: plat.slice(0, 20), test: test, media: media,
+      speech: speechOf(o) };
+  }
+  // StreamGadgetX 自己念留言的語音檔（如果資料裡有）
+  function speechOf(o) {
+    var out = '';
+    Object.keys(o).forEach(function (k) {
+      var v = o[k];
+      if (out || typeof v !== 'string' || !/speech|tts|voice/i.test(k)) return;
+      if (/^https?:\/\//.test(v)) out = v;
+      else if (/\.(wav|mp3|ogg)(\?|$)/i.test(v)) out = SGX + (v.charAt(0) === '/' ? '' : '/messageSpeech/') + v;
+    });
+    return out;
+  }
+
+  /* ============================================================
+   *  排隊播放
+   * ============================================================ */
+  var Q = { list: [], seen: [] };
+  var P = { busy: false };
+  function enqueue(a, isTest) {
+    var key = a.id;
+    if (Q.seen.indexOf(key) >= 0) return;
+    Q.seen.push(key); if (Q.seen.length > 80) Q.seen.shift();
+    a.isPreview = !!isTest;
+    S.lastAlert = Date.now();
+    if (!isTest && a.amount > 0) record({ id: a.id, name: a.name, amount: a.amount, msg: a.msg, cur: a.cur, plat: a.plat, test: a.test ? 1 : 0, media: a.media ? 1 : 0 });
+    Q.list.push(a);
+    pump();
+  }
+  function pump() {
+    if (P.busy) return;
+    if (Q.list.length) { playNext(); return; }
+    requestNext(false);
+  }
+  setInterval(function () { if (!P.busy && !Q.list.length && SG.haveWait) requestNext(false); }, 5000);
+  function playNext() {
+    var a = Q.list.shift(); if (!a) return;
+    P.busy = true;
+    playAlert(a).catch(function () { /* 忽略 */ }).then(function () { P.busy = false; setTimeout(pump, 400); });
+  }
+
+  /* ---------- 通知 ---------- */
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function amtText(a) {
+    var n = Math.round(a.amount * 100) / 100;
+    return (a.cur && a.cur !== 'TWD' ? (a.cur === 'USD' ? 'US$' : a.cur + ' ') : '$') + n.toLocaleString('zh-TW');
+  }
+  function amtSpeech(a) { var n = Math.round(a.amount * 100) / 100; return n + (a.cur === 'USD' ? ' 美金' : a.cur && a.cur !== 'TWD' ? ' ' + a.cur : ' 元'); }
+  function titleHtml(a) {
+    var t = esc(String(C.title || DEF.title).slice(0, 80));
+    return t.replace(/\{name\}|｛name｝|\{名字\}/g, '<span class="hl">' + esc(a.name) + '</span>').replace(/\{amount\}|｛amount｝|\{金額\}/g, '<span class="hl">' + esc(amtText(a)) + '</span>');
+  }
+  function picUrl() { return C.pic === 'none' ? '' : C.pic === 'url' ? C.picUrl : (S.info && S.info.pic) || ''; }
+  function soundUrl() { return C.sound === 'none' ? '' : C.sound === 'url' ? C.soundUrl : (S.info && S.info.snd) || ''; }
+  function preloadAssets() {
+    var p = picUrl(); if (p && $('pic').dataset.src !== p) { $('pic').dataset.src = p; $('pic').src = p; }
+    var s = soundUrl(); if (s && (!S.snd || S.snd.src !== s)) { S.snd = new Audio(s); S.snd.preload = 'auto'; }
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function playAudio(url, vol, maxMs) {
+    return new Promise(function (resolve) {
+      if (!url) { resolve(0); return; }
+      var t0 = Date.now(), done = false, au = new Audio(url);
+      var fin = function () { if (done) return; done = true; clearTimeout(to); resolve(Date.now() - t0); };
+      var to = setTimeout(fin, maxMs || 30000);
+      au.volume = Math.max(0, Math.min(1, vol));
+      au.onended = fin; au.onerror = fin;
+      var p = au.play(); if (p && p.catch) p.catch(fin);
+    });
+  }
+  // 念留言：播 StreamGadgetX 自己產生的語音檔（觀眾斗內時選的聲音，跟原本一樣）；
+  // 沒有語音檔時，後台有開「改用機器語音」才用 Google 的中文語音（再不行用電腦內建語音），預設不念
+  function gTts(text, vol) {
+    var parts = [], s = text;
+    while (s.length) { var cut = s.length <= 180 ? s.length : Math.max(s.lastIndexOf('，', 180), s.lastIndexOf(' ', 180), s.lastIndexOf('。', 180)); if (cut < 60) cut = 180; parts.push(s.slice(0, cut)); s = s.slice(cut).trim(); }
+    return parts.reduce(function (p, t) {
+      return p.then(function (ok) {
+        if (!ok) return false;
+        return new Promise(function (resolve) {
+          var au = new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=zh-TW&q=' + encodeURIComponent(t));
+          var done = false, fin = function (v) { if (!done) { done = true; clearTimeout(to); resolve(v); } };
+          var to = setTimeout(function () { fin(true); }, 25000);
+          au.volume = vol; au.onended = function () { fin(true); }; au.onerror = function () { fin(false); };
+          var pr = au.play(); if (pr && pr.catch) pr.catch(function () { fin(false); });
+        });
+      });
+    }, Promise.resolve(true));
+  }
+  function webTts(text, vol) {
+    return new Promise(function (resolve) {
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { resolve(); return; }
+      var u = new SpeechSynthesisUtterance(text); u.lang = 'zh-TW'; u.volume = vol; u.rate = 1.05;
+      var to = setTimeout(resolve, Math.min(30000, 2000 + text.length * 260));
+      u.onend = u.onerror = function () { clearTimeout(to); resolve(); };
+      try { speechSynthesis.speak(u); } catch (e) { clearTimeout(to); resolve(); }
+    });
+  }
+  function speak(a) {
+    if (!C.tts) return Promise.resolve();
+    if (Number(C.ttsMin) > 0 && a.amount < Number(C.ttsMin)) return Promise.resolve();
+    var vol = clampN(C.ttsVol, 0, 100, 100) / 100;
+    var first = a.speech ? playAudio(a.speech, vol, 40000).then(function (ms) { return ms > 400; }) : Promise.resolve(false);
+    return first.then(function (ok) {
+      if (ok || !C.ttsFallback) return;
+      var text = ((C.ttsName ? a.name + ' 斗內了 ' + amtSpeech(a) + '。' : '') + (a.msg || '')).replace(/https?:\/\/\S+/g, '').trim().slice(0, 300);
+      if (!text) return;
+      return gTts(text, vol).then(function (g) { if (!g) return webTts(text, vol); });
+    });
+  }
+  function playAlert(a) {
+    var al = $('al'), pic = $('pic'), url = picUrl();
+    if (url && pic.dataset.src !== url) { pic.dataset.src = url; pic.src = url; }
+    pic.hidden = !url;
+    $('tt').innerHTML = titleHtml(a);
+    $('msg').textContent = C.showMsg === false ? '' : a.msg || '';
+    al.classList.remove('out', 'on'); void al.offsetWidth; al.classList.add('on');
+    var t0 = Date.now();
+    var secs = Number(C.sec) > 0 ? Number(C.sec) : (S.info && S.info.dur) || 5;
+    var mediaDone = a.media && C.media !== false ? playMedia(a) : Promise.resolve();
+    var voiceDone = playAudio(soundUrl(), clampN(C.vol, 0, 100, 100) / 100, 12000).then(function () { return speak(a); });
+    return voiceDone.then(function () {
+      var left = secs * 1000 - (Date.now() - t0);
+      return sleep(Math.max(800, left));
+    }).then(function () {
+      al.classList.add('out');
+      return sleep(480);
+    }).then(function () {
+      al.classList.remove('on', 'out');
+      return C.waitMedia === false ? null : mediaDone;
+    });
+  }
+
+  /* ---------- 斗內影片（YouTube） ---------- */
+  var M = { on: false, player: null, done: null, timer: 0, barT: 0 };
+  var ytReady = null;
+  function loadYT() {
+    if (ytReady) return ytReady;
+    ytReady = new Promise(function (resolve, reject) {
+      if (window.YT && window.YT.Player) { resolve(); return; }
+      var prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = function () { if (prev) try { prev(); } catch (e) { /* 忽略 */ } resolve(); };
+      var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = function () { ytReady = null; reject(new Error('YouTube 載入失敗')); };
+      document.head.appendChild(s);
+      setTimeout(function () { reject(new Error('YouTube 載入逾時')); }, 15000);
+    });
+    return ytReady;
+  }
+  function stopMedia() {
+    clearTimeout(M.timer); clearInterval(M.barT);
+    if (M.player) { try { M.player.destroy(); } catch (e) { /* 忽略 */ } M.player = null; }
+    $('vw').querySelectorAll('iframe').forEach(function (f) { f.remove(); });
+    if (!$('yt')) { var d = document.createElement('div'); d.id = 'yt'; $('vw').insertBefore(d, $('mbar')); }
+    $('md').classList.remove('on'); $('cap').innerHTML = ''; $('mbar').style.width = '0';
+    M.on = false;
+    if (preview) $('md').classList.toggle('ph', C.media !== false);
+    var d2 = M.done; M.done = null; if (d2) d2();
+  }
+  function playMedia(a) {
+    stopMedia();
+    var m = a.media, lim = Number(C.mediaMax) > 0 ? Number(C.mediaMax) : 0;
+    var dur = m.dur > 0 ? m.dur : 30;
+    if (lim) dur = Math.min(dur, lim);
+    dur = Math.min(dur, 600);
+    return new Promise(function (resolve) {
+      M.done = resolve; M.on = true;
+      $('md').classList.remove('ph');
+      if (C.mediaCap !== false) $('cap').innerHTML = '<span class="hl">' + esc(a.name) + '</span> 的斗內影片' + (m.title ? '：' + esc(m.title) : '');
+      loadYT().then(function () {
+        if (!M.on || M.done !== resolve) return;
+        var started = false;
+        var pv = { autoplay: 1, controls: 0, start: m.start || 0, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, fs: 0, disablekb: 1 };
+        if (/^https?:/.test(location.origin)) pv.origin = location.origin;
+        M.player = new YT.Player('yt', {
+          width: '100%', height: '100%', videoId: m.id,
+          playerVars: pv,
+          events: {
+            onReady: function (e) { try { e.target.setVolume(clampN(C.mediaVol, 0, 100, 20)); e.target.unMute(); e.target.playVideo(); } catch (x) { /* 忽略 */ } },
+            onStateChange: function (e) {
+              if (e.data === 1 && !started) {   // 開始播了才開始算秒數
+                started = true; $('md').classList.add('on');
+                var t0 = Date.now();
+                M.barT = setInterval(function () { $('mbar').style.width = Math.min(100, (Date.now() - t0) / (dur * 10)) + '%'; }, 250);
+                M.timer = setTimeout(stopMedia, dur * 1000);
+              }
+              if (e.data === 0) stopMedia();
+            },
+            onError: function () { rawLog('media-error', { id: m.id }); stopMedia(); }
+          }
+        });
+        // 10 秒還沒開始播（影片被擋、不能嵌入）就跳過
+        setTimeout(function () { if (M.done === resolve && !started) stopMedia(); }, 12000);
+      }).catch(function () { stopMedia(); });
+    });
+  }
+
+  /* ============================================================
+   *  後台預覽（postMessage）
+   * ============================================================ */
+  window.addEventListener('message', function (e) {
+    var d = e.data; if (!d || d.type !== 'sgxPreview') return;
+    if (d.cfg) applyCfg(d.cfg);
+    if (d.info) { S.info = d.info; preloadAssets(); }
+    if (d.stop) { Q.list = []; stopMedia(); }
+    if (d.play) { d.play.id = 'pv' + Date.now() + Math.random(); enqueue(d.play, true); }
+  });
+
+  applyCfg(DEF);
+  if (preview) { setSt('preview'); }
+  else if (!KEY) { setSt('init'); document.body.classList.add('dbg'); dbg('網址少了金鑰：請到宣宣後台「斗內影片」分頁複製完整的 OBS 網址'); }
+  else poll();
+  // 開發測試用
+  window.__sgx = { S: S, SG: SG, Q: Q, P: P, M: M, C: function () { return C; }, parseAlert: parseAlert, enqueue: enqueue };
+})();
+</script>
+</body>
+</html>
